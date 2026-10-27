@@ -6,6 +6,7 @@ import streamlit as st
 from ..cli import DEFAULT_DATA
 from ..platform import RunStore, StrategyStore, StudyStore
 from ..platform.evaluations import EvaluationStore
+from ..platform.factors import FactorStore
 from ..platform.runs import read_json
 from . import backtest, data, evaluation, records, research, strategies
 from .common import navigate
@@ -23,6 +24,7 @@ def launch(project_root):
     run_store = RunStore(root / "runs")
     study_store = StudyStore(root / "workspace" / "studies", run_store)
     evaluation_store = EvaluationStore(root / "workspace" / "evaluations")
+    factor_store = FactorStore(root / "workspace" / "factors")
     settings_path = root / "workspace" / "settings.json"
     defaults = {"data_path": DEFAULT_DATA,
                 "metadata_path": os.environ.get("ASHARE_METADATA_DIR", str(project_root.parents[1] / "work" / "market_metadata"))}
@@ -55,7 +57,7 @@ def launch(project_root):
     elif page == "策略研究":
         research.render(strategy_store, study_store, settings)
     elif page == "因子评价":
-        evaluation.render(evaluation_store, settings)
+        evaluation.render(evaluation_store, settings, factor_store)
     elif page == "实验记录":
         records.render(run_store)
     else:

@@ -28,6 +28,13 @@ class EvaluationConfig:
     effect_floor: float = 0.01
     persistence: int = 3
     require_st_history: bool = True
+    advanced: bool = False
+    development_end: str | None = None
+    bootstrap_samples: int = 499
+    bootstrap_block: int = 20
+    random_seed: int = 20261023
+    neutralize: str = "none"
+    previously_viewed: bool = True
 
     def __post_init__(self):
         BacktestConfig(start=self.start, end=self.end)
@@ -52,12 +59,59 @@ class EvaluationConfig:
             raise ValueError("成交额门槛必须非负且有限")
         if not math.isfinite(self.effect_floor) or not 0 <= self.effect_floor < 1:
             raise ValueError("IC实用阈值必须在[0,1)内")
+        for name in ("bootstrap_samples", "bootstrap_block", "random_seed"):
+            value = getattr(self, name)
+            if isinstance(value, bool) or not isinstance(value, int) or value < 1:
+                raise ValueError("Bootstrap次数、块长和随机种子必须为正整数")
+        if not 199 <= self.bootstrap_samples <= 9999:
+            raise ValueError("Bootstrap次数须在199至9999之间")
+        if self.neutralize not in {"none", "industry", "size", "both"}:
+            raise ValueError("未知中性化方式")
+        if self.advanced:
+            if self.development_end is None:
+                raise ValueError("增强评价须先指定开发截止日")
+            split = pd.Timestamp(self.development_end)
+            if pd.isna(split) or split.tz or split != split.normalize() or not pd.Timestamp(self.start) <= split < pd.Timestamp(self.end):
+                raise ValueError("开发截止日须位于评价区间内且早于结束日")
+        elif self.neutralize != "none":
+            raise ValueError("中性化请启用增强评价")
 
     def to_dict(self):
         return asdict(self)
 
 
-def collect_observations(data, config, score_provider=None, progress=None):
+def _sample_metrics(values, labels, minimum):
+    sample = pd.concat([values.rename("score"), labels.reindex(values.index).rename("return")], axis=1)
+    sample = sample.replace([np.inf, -np.inf], np.nan).dropna()
+    metrics = {"eligible_stocks": len(values), "stocks": len(sample),
+               "coverage": len(sample) / len(values) if len(values) else np.nan,
+               "rank_ic": np.nan, "pearson_ic": np.nan, "spread": np.nan,
+               **{f"q{group}": np.nan for group in range(1, 6)}}
+    if len(sample) >= minimum and sample.score.nunique() > 1 and sample["return"].nunique() > 1:
+        metrics["rank_ic"] = sample.score.rank().corr(sample["return"].rank())
+        metrics["pearson_ic"] = sample.score.corr(sample["return"])
+        groups = np.ceil(sample.score.rank(method="average", pct=True) * 5).clip(1, 5)
+        for group in range(1, 6):
+            metrics[f"q{group}"] = sample.loc[groups == group, "return"].mean()
+        metrics["spread"] = metrics["q5"] - metrics["q1"]
+    return sample, metrics
+
+
+def _market_context(context, symbols, previous):
+    close = context.history("close", 63, symbols, adjusted=True)
+    amount = context.history("amt", 20, symbols)
+    trend = (close.iloc[-1] / close.iloc[-61] - 1).median() if len(close) >= 61 else np.nan
+    volatility = close.pct_change(fill_method=None).tail(20).std().median() if len(close) >= 21 else np.nan
+    liquidity = amount.mean().median() if len(amount) == 20 else np.nan
+    result = {"date": context.date, "market_trend": trend, "market_volatility": volatility,
+              "market_liquidity": liquidity, "trend_regime": "上涨" if trend > 0 else "下跌" if trend < 0 else "未知"}
+    for field, label in (("market_volatility", "volatility_regime"), ("market_liquidity", "liquidity_regime")):
+        history = pd.Series([row[field] for row in previous[-252:]], dtype=float).dropna()
+        result[label] = ("高" if result[field] >= history.median() else "低") if len(history) >= 60 and np.isfinite(result[field]) else "未知"
+    return result
+
+
+def collect_observations(data, config, score_provider=None, progress=None, exposure_book=None, sidecars=None):
     if score_provider is None and not set(config.factors).issubset(FACTOR_NAMES):
         raise ValueError("非内置因子需要提供score_provider(context)，返回股票×因子DataFrame")
     selection = BacktestConfig(start=config.start, end=config.end, min_history=config.min_history,
@@ -67,6 +121,10 @@ def collect_observations(data, config, score_provider=None, progress=None):
         raise ValueError("评价区间没有交易观测日")
     last_position = positions[-1]
     rows = []
+    markets, previous_pools, cohorts = [], {}, {}
+    split_position = data.dates.searchsorted(pd.Timestamp(config.development_end), side="right") - 1 if config.advanced else -1
+    if config.neutralize != "none" and exposure_book is None:
+        raise ValueError("中性化缺少按时点可用的历史行业/市值文件")
     for counter, position in enumerate(positions):
         context = Context(data, int(position), selection, 1, 1, {})
         scores = (eligible_scores(context, config.liquid_pool, config.minimum_amount)
@@ -74,6 +132,19 @@ def collect_observations(data, config, score_provider=None, progress=None):
         if not isinstance(scores, pd.DataFrame) or scores.index.has_duplicates:
             raise ValueError("因子函数必须返回股票代码不重复的DataFrame")
         scores = scores.reindex(index=scores.index.intersection(context.universe()), columns=config.factors)
+        pool_metrics = {}
+        if config.advanced:
+            markets.append(_market_context(context, list(scores.index), markets))
+            for factor in config.factors:
+                pool = set(scores[factor].replace([np.inf, -np.inf], np.nan).dropna().index)
+                previous = previous_pools.get(factor)
+                union = pool | previous if previous is not None else set()
+                pool_metrics[factor] = {"pool_jaccard": len(pool & previous) / len(union) if union else np.nan,
+                                        "pool_size": len(pool)}
+                previous_pools[factor] = pool
+                if position == split_position:
+                    cohorts[factor] = pool.copy()
+        exposure = exposure_book.at(context.date, scores.index) if exposure_book is not None else None
         for horizon in config.horizons:
             exit_position = position + 1 + horizon
             if exit_position > last_position:
@@ -84,27 +155,39 @@ def collect_observations(data, config, score_provider=None, progress=None):
                 labels = pd.Series(exit_prices / entry - 1, index=data.symbols)
             for factor in config.factors:
                 values = scores[factor].replace([np.inf, -np.inf], np.nan).dropna()
-                sample = pd.concat([values.rename("score"), labels.reindex(values.index).rename("return")], axis=1)
-                sample = sample.replace([np.inf, -np.inf], np.nan).dropna()
+                sample, metrics = _sample_metrics(values, labels, config.min_stocks)
                 row = {"date": context.date, "factor": factor, "horizon": horizon,
                        "label_start": data.dates[position + 1], "label_end": data.dates[exit_position],
-                       "eligible_stocks": len(values), "stocks": len(sample),
-                       "coverage": len(sample) / len(values) if len(values) else np.nan,
-                       "rank_ic": np.nan, "pearson_ic": np.nan, "spread": np.nan}
-                row.update({f"q{group}": np.nan for group in range(1, 6)})
-                if len(sample) >= config.min_stocks and sample.score.nunique() > 1 and sample["return"].nunique() > 1:
-                    ranks = sample.rank(method="average")
-                    row["rank_ic"] = ranks.score.corr(ranks["return"])
-                    row["pearson_ic"] = sample.score.corr(sample["return"])
-                    quantiles = np.ceil(sample.score.rank(method="average", pct=True) * 5).clip(1, 5)
-                    for group in range(1, 6):
-                        row[f"q{group}"] = sample.loc[quantiles == group, "return"].mean()
-                    row["spread"] = row["q5"] - row["q1"]
+                       **metrics}
+                if config.advanced:
+                    row.update({key: value for key, value in markets[-1].items() if key != "date"})
+                    row.update(pool_metrics[factor])
+                    cohort = cohorts.get(factor, set())
+                    restricted = values.reindex(sorted(set(values.index) & cohort)) if position > split_position else values.iloc[:0]
+                    _, intersection = _sample_metrics(restricted, labels, config.min_stocks)
+                    row.update({"intersection_" + key: value for key, value in intersection.items()})
+                    row["cohort_fraction"] = len(restricted) / len(values) if len(values) and position > split_position else np.nan
+                if config.neutralize != "none":
+                    from .exposures import neutral_metrics
+                    neutral = neutral_metrics(sample, exposure.reindex(sample.index), config.neutralize)
+                    _, neutral_values = _sample_metrics(values.iloc[:0], labels, config.min_stocks)
+                    row["neutral_matched_rank_ic"] = np.nan
+                    if neutral is not None:
+                        _, neutral_values = _sample_metrics(neutral["sample"].score, neutral["sample"]["return"], config.min_stocks)
+                        neutral_values["rank_ic"] = neutral["rank_ic"] if len(neutral["sample"]) >= config.min_stocks else np.nan
+                        neutral_values["coverage"] = len(neutral["sample"]) / len(values) if len(values) else np.nan
+                        row["neutral_matched_rank_ic"] = neutral["matched_rank_ic"] if len(neutral["sample"]) >= config.min_stocks else np.nan
+                    row.update({"neutral_" + key: value for key, value in neutral_values.items()})
                 rows.append(row)
         if progress and (counter % 20 == 0 or counter == len(positions) - 1):
             progress((counter + 1) / len(positions), str(context.date.date()))
     if not rows:
         raise ValueError("区间不足以兑现任一预测期，请扩大日期范围")
+    if sidecars is not None:
+        sidecars["market_context"] = pd.DataFrame(markets, columns=["date", "market_trend", "market_volatility", "market_liquidity", "trend_regime", "volatility_regime", "liquidity_regime"])
+        sidecars["cohort"] = pd.DataFrame([{"factor": factor, "symbol": symbol, "frozen_at": data.dates[split_position]}
+                                          for factor, symbols in cohorts.items() for symbol in sorted(symbols)],
+                                         columns=["factor", "symbol", "frozen_at"])
     return pd.DataFrame(rows)
 
 
