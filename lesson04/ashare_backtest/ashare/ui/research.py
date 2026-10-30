@@ -10,12 +10,15 @@ from ..platform.runs import read_json
 from ..platform.studies import expand_grid
 from .common import base_config, configuration, json_object, navigate, strategy_picker
 from .discovery import render_campaigns
+from .evolution import render as render_evolution
 
 
 def render(strategies, studies, settings):
     st.header("策略研究")
     st.markdown('<div class="page-subtitle">参数搜索、因子比较与候选验证</div>', unsafe_allow_html=True)
-    create_tab, studies_tab, campaigns_tab = st.tabs(["新建研究", "研究记录", "策略探索"])
+    create_tab, studies_tab, campaigns_tab, evolution_tab = st.tabs(["新建研究", "研究记录", "策略探索", "策略演化"])
+    with evolution_tab:
+        render_evolution(studies.root.parent / "evolution", settings)
     with campaigns_tab:
         render_campaigns(studies.runs)
     with create_tab:
