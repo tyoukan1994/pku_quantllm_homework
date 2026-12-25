@@ -14,3 +14,4 @@
 
 - 第四讲回测：[沪深策略实验室与运行说明](../lesson04/ashare_backtest/README.md)；[测试与验收](../lesson04/ashare_backtest/验收说明.md)。日频收盘信号、次日开盘执行；默认复权研究近似，严格账户及交易状态需要补充明细。
 
+- [期末项目 · 洞见](../final/README.md)　[在线预览](https://tyoukan1994.github.io/pku_quantllm_homework/) · [研究报告](https://tyoukan1994.github.io/pku_quantllm_homework/report.html) · [计算结果](../final/results/)。股票关系图谱、近邻检索、指数构建与调仓对照。
