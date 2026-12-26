@@ -1,0 +1,108 @@
+.dsRoot,.dsModal{font-size:14px;line-height:1.6;color:var(--ink);font-variant-numeric:tabular-nums;--ds-pad:clamp(17px,1.6vw,25px)}
+.dsRoot{display:flex;flex-direction:column;gap:var(--frame-gap);padding-bottom:24px}
+.dsRoot>*{flex:none;min-width:0}
+.dsRoot :is(h1,h2,h3,p),.dsModal p{margin:0;line-height:1.5}
+.dsRoot h1{font-size:23px;font-weight:660;letter-spacing:.02em}
+.dsRoot h2{font-size:16px;font-weight:620}
+.dsRoot h3{font-size:14px;font-weight:600;margin:17px 0 7px}
+.dsRoot p,.dsModal p{font-size:13px;color:var(--muted);line-height:1.8;margin:9px 0 0}
+.dsRow,.dsName,.dsTitle,.dsActions,.dsTags,.dsOutcome,.dsStat,.dsContext{display:flex;align-items:center;gap:9px;flex-wrap:wrap}
+.dsTitle,.dsRow{justify-content:space-between}
+.dsTitle{padding:4px 0}
+.dsTitle p{margin:3px 0 0}
+.dsName span,.dsBar small,.dsRoot td small,.dsRoot th small{color:var(--muted);font-size:12px;font-weight:400}
+.dsName button{color:var(--dim);height:27px;width:27px}
+.dsName button[aria-pressed=true]{color:var(--gold)}
+.dsPanel{background:var(--panel);border-radius:8px;border:1px solid var(--border);box-shadow:var(--djShadow);padding:var(--ds-pad);min-width:0}
+.dsGrid,.dsProof{display:grid;grid-template-columns:minmax(0,2.05fr) minmax(302px,1fr);gap:var(--frame-gap);align-items:stretch}
+.dsProof{grid-template-columns:repeat(2,minmax(0,1fr));gap:32px}
+.dsProof>*{min-width:0}
+.dsRoot .dsRow{min-height:31px;margin-bottom:15px}
+.dsRoot .tabs{min-width:0;max-width:100%;overflow-x:auto}
+.dsRoot .tabs button{white-space:nowrap;flex-shrink:0}
+.dsOutcome{gap:6px 15px;background:var(--brandLite);color:var(--secondary);font-size:14px;padding:12px 15px;border-radius:6px;margin-bottom:18px}
+.dsOutcome strong,.dsStat b{font-weight:600;color:var(--brand)}
+.dsOutcome strong{font-size:17px}
+.dsBar,.dsAxis{display:grid;grid-template-columns:100px minmax(0,1fr) 76px;gap:10px;align-items:center}
+.dsAxis{margin:22px 0 9px;font-size:14px;color:var(--ia)}
+.dsAxis b{grid-area:1/2;text-align:left;font-weight:580;max-width:49%}
+.dsAxis b+b{text-align:right;color:var(--ib);justify-self:end}
+.dsBar{min-height:59px;border-top:1px solid var(--hair)}
+.dsBar small,.dsRoot td small,.dsRoot th small{display:block}
+.dsBar>div{position:relative;height:17px;background:var(--soft);border-radius:3px}
+.dsBar>div:after,.dsRange:after{position:absolute;content:'';width:1px;background:var(--control);top:-60%;bottom:-60%;left:50%}
+.dsBar u{position:absolute;top:-25%;bottom:-25%;border-left:1px dashed var(--dim);opacity:.65}
+.dsBar i{position:absolute;inset:0 50% 0 auto;background:var(--ia);border-radius:3px 0 0 3px}
+.dsBar i.dsRight{inset:0 auto 0 50%;background:var(--ib);border-radius:0 3px 3px 0}
+.dsBar strong{font-weight:550;text-align:right;font-size:16px}
+.dsStat{margin:26px 0 8px;gap:18px}
+.dsStat strong{font-size:33px;font-weight:600;letter-spacing:-.02em;line-height:1.18}
+.dsStat b{font-size:14px}
+.dsRange{height:9px;background:var(--hair);position:relative;margin:18px 0 17px;border-radius:6px}
+.dsRange i{position:absolute;top:0;bottom:0;background:var(--brandBorder);border-radius:6px}
+.dsRange b{position:absolute;top:-3px;bottom:-3px;width:4px;background:var(--brand);border-radius:3px}
+.dsQuality{border-top:1px solid var(--border);margin-top:16px}
+.dsRoot .dsQuality p{margin-top:0;color:var(--secondary)}
+.dsContext{font-size:13px;line-height:1.65;color:var(--muted);flex-wrap:nowrap;padding-inline:3px}
+.dsContext svg{flex-shrink:0;color:var(--brand)}
+.dsRoot details{margin-top:12px}
+.dsRoot>details{margin:0}
+.dsRoot summary{font-size:13px;cursor:pointer;color:var(--brand)}
+.dsRoot>details>summary{font-size:14px;color:var(--ink)}
+.dsScroll{max-width:100%;overflow:auto;max-height:390px;margin-top:10px}
+.dsRoot table{width:100%;border-collapse:collapse;font-size:13px;white-space:nowrap;line-height:1.6}
+.dsRoot :is(td,th){padding:10px 12px;border-bottom:1px solid var(--hair);text-align:right}
+.dsRoot :is(td,th):first-child{text-align:left}
+.dsRoot th{background:var(--soft);font-weight:500;color:var(--secondary);position:sticky;top:0}
+.dsTags{gap:7px}
+.dsTags .outline,.dsTags .primary{height:31px;font-size:13px;padding:5px 10px}
+.dsModal{padding:18px 22px}
+.dsModal input{margin-top:16px;border:1px solid var(--border);background:var(--soft);height:37px;padding-inline:12px;width:100%;border-radius:5px;color:var(--ink)}
+.dsList{margin-top:12px;max-height:50vh;overflow:auto}
+.dsList button{display:grid;width:100%;grid-template-columns:1fr 2fr auto;gap:8px;text-align:left;padding:12px 9px;border-top:1px solid var(--hair);font-size:13px}
+.dsList button span{color:var(--muted)}
+.dsList button strong{font-weight:500}
+.dsList button:hover,.dsList button[aria-pressed=true]{color:var(--brand);background:var(--brandLite)}
+.dsCompare>div,.dsCompare>button{display:grid;grid-template-columns:1.2fr 1fr 1fr;width:100%;font-size:14px;padding:14px 7px;text-align:right;border-bottom:1px solid var(--hair)}
+.dsCompare>div{margin-top:12px;color:var(--muted);font-size:12px}
+.dsCompare>div span:first-child,.dsCompare b{text-align:left;font-weight:500}
+.dsCompare>button[aria-pressed=true],.dsCompare>button:hover{color:var(--brand);background:var(--brandLite);border-radius:4px}
+.dsCompare strong{font-weight:550}
+.dsMembers{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(180px,100%),1fr));gap:8px;margin-top:16px}
+.dsMembers>div{display:flex;align-items:center;justify-content:space-between;padding:5px 10px;min-height:39px;border-radius:5px;border:1px solid var(--hair);background:var(--soft)}
+.dsMembers .plain{font-size:12px}
+.dsMembers .dsOff{background:none;border-style:dashed}
+.dsMembers .dsOff .link{text-decoration:line-through;color:var(--dim)}
+.dsEmpty{padding-block:40px;text-align:center}
+.dsEmpty .dsActions{justify-content:center;margin-top:20px}
+.dsPanel .legend{flex-wrap:wrap}
+@media(max-width:920px){
+ .dsGrid,.dsProof{grid-template-columns:minmax(0,1fr);gap:12px}
+ .dsProof{gap:0}
+ .dsStat{margin-top:14px}
+}
+@media(max-width:650px){
+ .dsRoot,.dsModal{--ds-pad:14px}
+ .dsRoot h1{font-size:20px}
+ .dsRoot h2{font-size:15px}
+ .dsRoot p,.dsContext,.dsModal p{font-size:12px}
+ .dsRoot .dsRow{margin-bottom:12px}
+ .dsOutcome{padding:9px 11px;font-size:13px}
+ .dsOutcome strong{font-size:15px}
+ .dsBar,.dsAxis{grid-template-columns:51px minmax(0,1fr) 50px;gap:5px;font-size:12px}
+ .dsBar small{font-size:10px}
+ .dsBar strong{font-size:13px}
+ .dsBar{min-height:51px}
+ .dsBar>div{height:12px}
+ .dsModal{padding:12px}
+ .dsList button{font-size:12px;padding-inline:3px}
+ .dsActions{gap:6px}
+ .dsActions button,.dsRoot .tabs button{font-size:12px;padding-inline:8px}
+ .dsRoot :is(td,th){font-size:12px;padding:8px}
+ .dsCompare>button{font-size:13px}
+ .dsName{gap:6px}
+ .dsRoot .dsTitle p{letter-spacing:-.02em}
+ .dsTags{gap:5px}
+ .dsTags button{font-size:12px}
+}
+

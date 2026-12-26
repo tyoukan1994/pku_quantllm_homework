@@ -1,0 +1,9 @@
+{
+  "name": "dongjian-studies",
+  "private": true,
+  "scripts": {
+    "build": "esbuild entry.tsx --bundle --jsx=automatic --global-name=Studies --target=es2022 --minify --charset=utf8 --legal-comments=eof --outfile=../preview/studies.js"
+  },
+  "dependencies": { "react": "19.2.7", "react-dom": "19.2.7" },
+  "devDependencies": { "esbuild": "0.25.12" }
+}
