@@ -142,3 +142,68 @@ footer{display:flex;font-size:13px;justify-content:space-between;padding:20px 0 
 .graph .node{overflow-wrap:anywhere}
 @media(max-width:600px){.graph button.node{width:22%;min-width:0;padding:5px 1px;letter-spacing:-.3px}.graph .node.core{width:88px;min-width:88px;height:88px}}
 @media(max-width:360px){.graph button.node{font-size:11.5px}.graph .node.core{width:76px;min-width:76px;height:76px}}
+
+/* Shared frame for the public studies and the relationship explorer. */
+:root{--border:var(--line);--brand:var(--b);--brandBorder:#a2c2fa;--brandLite:var(--wash);--control:#becde1;--dim:#889ab0;--djShadow:var(--shadow);--frame-gap:18px;--gold:#ba790b;--hair:#e7edf5;--ia:#326bdc;--ib:#088989;--muted:var(--sub);--panel:white;--secondary:#344f71;--soft:#f5f8fc;scrollbar-gutter:stable}
+.bar,main,footer{width:min(1240px,94%)}
+.bar{gap:clamp(14px,2.3vw,32px)}
+.bar nav{gap:clamp(15px,2vw,28px);overflow-x:auto}
+.bar nav a{font-size:15px}
+.line .tools>a,.deskGrid a{font-size:14px}
+button.primary,.mainLink{display:inline-flex;align-items:center;justify-content:center;gap:6px;color:white;background:var(--brand);border:1px solid var(--brand);border-radius:6px;padding:7px 13px}
+button.primary:hover,.mainLink:hover{background:#114db4;text-decoration:none}
+.dsName button{padding:2px;background:transparent;border:none}
+button:disabled{cursor:default;opacity:.6}
+.dsCompare>button,.dsList button{border:none;background:transparent;white-space:normal}
+.dsCompare>button{border-radius:0}
+.pickDialog{padding:0;border:none;border-radius:12px;color:var(--ink);width:min(770px,94%);max-height:92vh}
+.pickDialog::backdrop{background:#0a1b396b}
+.pickDialog>.dsRow{padding:14px 22px;border-bottom:1px solid var(--border)}
+.hero{position:relative;background:radial-gradient(ellipse at 83% 120%,#1a73a0,transparent 55%),linear-gradient(111deg,#132e57,#164992);border-radius:12px;margin-top:22px;padding:30px clamp(20px,4vw,56px);color:white}
+.hero h1{font-size:clamp(24px,2.6vw,34px);margin:5px 0 18px}
+.heroDate,.quick,.quick a{color:#d2e4ff;font-size:14px}
+.hero svg{position:absolute;right:4%;width:41%;top:8%;height:84%;pointer-events:none}
+.hero .find{width:min(470px,52%);color:var(--ink)}
+.hero input{width:100%;border:0;height:47px}
+.quick{display:flex;flex-wrap:wrap;gap:14px;margin-top:13px}
+.quick a{color:white}
+.deskGrid,.workLinks{display:grid;grid-template-columns:1.2fr 1fr;gap:var(--frame-gap);margin-top:var(--frame-gap)}
+.deskGrid>section{display:flex;flex-direction:column;min-width:0}
+.deskGrid .note{margin:0}
+.deskGrid .metrics{margin:auto 0;padding:26px 0}
+.workLinks{grid-template-columns:repeat(4,1fr)}
+.workLinks a{color:var(--ink);padding:20px}
+.workLinks a:hover{border-color:var(--brandBorder);color:var(--brand);text-decoration:none}
+.workLinks small{margin-top:7px}
+.miniChart{padding:12px 0 17px}
+.returns>div,.miniChart>div{display:grid;align-items:center;grid-template-columns:98px 1fr 66px;gap:12px;min-height:43px;font-size:14px}
+.returns>div[data-active=false]{opacity:.65}
+.miniChart>div{grid-template-columns:64px 1fr 56px;min-height:34px}
+.returns>div>div,.miniChart>div>div{position:relative;height:12px;background:#f2f6fb}
+.returns>div>div:before,.miniChart>div>div:before{position:absolute;content:"";height:195%;left:50%;top:-47%;border-left:1px solid #c6d5ec}
+.returns i,.miniChart i{position:absolute;height:100%;border-radius:3px}
+.returns strong,.miniChart strong{text-align:right;font-weight:600}
+@media(max-width:1020px){
+ .bar{flex-wrap:wrap;height:auto;padding-top:9px;gap:0}
+ .bar nav{order:3;width:100%;height:47px;justify-content:space-between;gap:22px}
+ .workLinks{grid-template-columns:repeat(2,minmax(0,1fr))}
+}
+@media(max-width:920px){
+ .deskGrid{grid-template-columns:minmax(0,1fr)}
+ .dsRoot>.dsProof{gap:12px}
+ .hero .find{width:min(450px,65%)}
+}
+@media(max-width:650px){
+ :root{--frame-gap:12px}
+ .bar nav a{font-size:14px}
+ .hero{margin-top:13px;padding:22px 17px}
+ .hero svg{opacity:.34;height:39%;width:30%;top:0;right:2%}
+ .hero .find{width:100%}
+ .hero input{font-size:14px}
+ .workLinks a{padding:13px;font-size:14px}
+ .workLinks small,.quick,.quick a{font-size:12px}
+ .quick{gap:9px}
+ .returns>div{grid-template-columns:85px 1fr 63px;gap:5px;font-size:12px}
+ .dsModal .dsList button{white-space:normal}
+ .deskGrid .metrics{padding:17px 0}
+}

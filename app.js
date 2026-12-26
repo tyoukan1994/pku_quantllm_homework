@@ -20,30 +20,7 @@ const ref=c=>{const i=idx(c);return i<0?esc(c):name(i)}
 const go=(p,query={})=>{let s='#'+p+(Object.keys(query).length?'?'+new URLSearchParams(query):'');if(location.hash===s)route();else location.hash=s}
 const on=(sel,fn)=>{document.querySelectorAll(sel).forEach(el=>el.onclick=()=>fn(el))}
 const tabs=(pairs,sel,action)=>`<div class="tabs">${pairs.map(([id,n])=>`<button data-${action}="${id}" class="${sel===id?'on':''}" aria-pressed="${sel===id}">${n}</button>`).join('')}</div>`
-let qState
-async function network(params,id){
- let i=idx(params.get('q')||'600519')
- if(i<0)i=idx('600519')
- const frame=await data('network-'+String(Math.floor(i/u.step)).padStart(2,'0'))
- if(id!==revision)return
- let rows=frame[i%u.step].map(([n,b,d,...local],j)=>({n,b,d:d/1e7,k:j+1,x:local.map(t=>t/1e6)}))
- let pick=rows.find(o=>short(o.n)===(params.get('peer')||(short(i)==='600519'?'000858':short(i)==='002403'?'301398':'')))||rows[0]
- let w=u.weights.slice()
- const chosen=[['600519','贵州茅台'],['002403','爱仕达'],['000333','美的集团'],['600036','招商银行']]
- qState={i,rows}
- app.innerHTML=`<div class="line"><div class="tools"><h1>关系图谱</h1><span class="sub">5,212 家公司　·　学习距离</span></div>
- <div class="tools"><div class="switch">${chosen.map(([code,label])=>`<button class="${code===short(i)?'on':''}" data-code="${code}">${label}</button>`).join('')}</div>
- <div class="find"><input id="find" type="search" placeholder="搜索股票名称或代码" autocomplete="off" aria-label="搜索股票名称或代码"><div id="picks"></div></div></div></div>
- <div class="layout"><section class="panel pad map"><div class="row"><div class="tools"><h2>${name(i)}</h2><span class="sub">${stock(i)[0]}</span></div>
- <div class="legend"><span><i></i>双向前十</span><span><i class="dotted"></i>单向前十</span></div></div>
- <div class="graph" id="map"></div>
- <div class="end"><span>互为近邻 <b>${rows.filter(r=>r.b<=10).length}</b> / 10　·　点选节点查看距离</span><a href="#list" id="down">排名明细</a></div></section>
- <section class="panel pad"><div class="row"><h2 id="pair"></h2><button class="flat" id="reset">恢复学习权重</button></div><div id="numbers"></div>
- <div class="weight whead"><span>信息类别</span><span>相对权重</span><span>占比</span><span>贡献</span></div>
- <div class="weights">${u.groups.map((g,j)=>`<label class="weight"><span>${g}</span><input aria-label="${g}权重" type="range" min="0" max="10000" value="${Math.round(w[j]*10000)}" data-w="${j}"><span id="w${j}"></span><span id="g${j}"></span></label>`).join('')}</div>
- <div class="note" id="detail"></div><button id="follow" class="dark full"></button></section></div>
- <section class="panel section" id="list"><div class="row thead"><h2>前十近邻</h2><div class="tools"><span class="sub">原始名次基于全市场，试调后仅在这十家内重排。</span><button id="csv">导出对照</button></div></div>
- <div id="near"></div></section>`
+function bindSearch(){
  const find=$('#find'),picks=$('#picks')
  const search=()=>{
     const s=find.value.normalize('NFKC').trim().toUpperCase()
@@ -61,6 +38,32 @@ async function network(params,id){
  picks.onkeydown=e=>{if(e.key==='Escape'){find.focus();picks.innerHTML=''}if(e.key==='ArrowDown'||e.key==='ArrowUp'){e.preventDefault();(e.key==='ArrowDown'?e.target.nextElementSibling:e.target.previousElementSibling||find)?.focus()}}
  $('.find').onfocusout=e=>{if(!$('.find')?.contains(e.relatedTarget))picks.innerHTML=''}
  search()
+}
+let qState
+async function network(params,id){
+ let i=idx(params.get('q')||'600519')
+ if(i<0){app.innerHTML=`<div class="state">本期没有该公司记录。<a href="#network">返回图谱</a></div>`;return}
+ const frame=await data('network-'+String(Math.floor(i/u.step)).padStart(2,'0'))
+ if(id!==revision)return
+ let rows=frame[i%u.step].map(([n,b,d,...local],j)=>({n,b,d:d/1e7,k:j+1,x:local.map(t=>t/1e6)}))
+ let pick=rows.find(o=>short(o.n)===(params.get('peer')||(short(i)==='600519'?'000858':short(i)==='002403'?'301398':'')))||rows[0]
+ let w=u.weights.slice()
+ const chosen=[['600519','贵州茅台'],['002403','爱仕达'],['000333','美的集团'],['600036','招商银行']]
+ qState={i,rows}
+ app.innerHTML=`<div class="line"><div class="tools"><h1>关系图谱</h1><a href="#recognition?q=${short(i)}">市场认知</a><a href="#review?q=${short(i)}">收盘复盘</a></div>
+ <div class="tools"><div class="switch">${chosen.map(([code,label])=>`<button class="${code===short(i)?'on':''}" data-code="${code}">${label}</button>`).join('')}</div>
+ <div class="find"><input id="find" type="search" placeholder="搜索股票名称或代码" autocomplete="off" aria-label="搜索股票名称或代码"><div id="picks"></div></div></div></div>
+ <div class="layout"><section class="panel pad map"><div class="row"><div class="tools"><h2>${name(i)}</h2><span class="sub">${stock(i)[0]}</span></div>
+ <div class="legend"><span><i></i>双向前十</span><span><i class="dotted"></i>单向前十</span></div></div>
+ <div class="graph" id="map"></div>
+ <div class="end"><span>互为近邻 <b>${rows.filter(r=>r.b<=10).length}</b> / 10　·　点选节点查看距离</span><a href="#list" id="down">排名明细</a></div></section>
+ <section class="panel pad"><div class="row"><h2 id="pair"></h2><button class="flat" id="reset">恢复学习权重</button></div><div id="numbers"></div>
+ <div class="weight whead"><span>信息类别</span><span>相对权重</span><span>占比</span><span>贡献</span></div>
+ <div class="weights">${u.groups.map((g,j)=>`<label class="weight"><span>${g}</span><input aria-label="${g}权重" type="range" min="0" max="10000" value="${Math.round(w[j]*10000)}" data-w="${j}"><span id="w${j}"></span><span id="g${j}"></span></label>`).join('')}</div>
+ <div class="note" id="detail"></div><button id="follow" class="dark full"></button></section></div>
+ <section class="panel section" id="list"><div class="row thead"><h2>前十近邻</h2><div class="tools"><span class="sub">原始名次基于全市场，试调后仅在这十家内重排。</span><button id="csv">导出对照</button></div></div>
+ <div id="near"></div></section>`
+ bindSearch()
  $('#down').onclick=e=>{e.preventDefault();$('#list').scrollIntoView({block:'start'})}
  $('#follow').onclick=()=>go('network',{q:short(pick.n)})
  let sorted
@@ -206,11 +209,13 @@ async function allocation(params,id){
  renderPlot()
 }
 function tour(){
- app.innerHTML=`<div class="line"><h1>研究说明</h1><a href="report.html">打开 8 页报告</a></div><article class="panel article">
+ app.innerHTML=`<div class="line"><h1>研究说明</h1><a href="report.html">图谱与指数 · 8 页附录</a></div><article class="panel article">
  <h2>一家公司，该和谁比较？</h2>
  <p>在<a href="#network">关系图谱</a>里搜索名称或六位代码。按 2026 年 12 月 11 日收盘时的学习距离，展示 5,212 家公司各自最接近的十家。实线表示互为前十，虚线表示仅单向入榜。节点按原始名次沿圆周排列，线长不代表距离。</p>
  <h2>手调权重时，什么会变？</h2>
  <p>模型把 41 组坐标归为六类。每组内积乘以归一化权重，得到页面上的贡献。距离等于 √(2 − 2 × 各组贡献之和)。距离越小，两家越像。两家共同缺失的信息不产生正贡献。调节滑块只在该股票原有十家近邻内重排，保留全市场原始名次。未发布全量股票对矩阵。更换中心公司会恢复模型权重。</p>
+ <h2>如何区分短期联动与定价变化？</h2>
+ <p><a href="#recognition?q=002403">市场认知</a>以两组业务为参照。先看 9 月初筛，再核对 12 月的延续、去极端日和收入覆盖。方向切换只提供研究线索。<a href="#review?q=000333">收盘复盘</a>则固定期初名单，对比不同参照下的相对表现。前者看相关系数之差，后者看涨跌幅之差。</p>
  <h2>找得准，能判断关系会变近吗？</h2>
  <p>2024 年末冻结权重，之后 22 个已兑现的信号月中，学习距离选出的近邻有 21 个月比原评分更同步。但距离变化预测单对股票后续相关变化的方向符合率仅 46.70%。<a href="#history">查看六组双股复盘</a>，区分长期相近和短期靠近。</p>
  <h2>调多少仓，赚多少钱？</h2>
@@ -219,17 +224,46 @@ function tour(){
  <p>本页面读取固定日期的计算结果，不接入实时行情。研究终端的自编指数、任意双股逐期计算、重新训练和交易仿真需要本地环境。部分补充试验使用过同一段历史，不能当作新样本验证。结果仅供课程研究。</p>
  <p><a href="https://github.com/tyoukan1994/pku_quantllm_homework/tree/main/final">查看计算方法和结果表</a></p></article>`
 }
-const pages={network:['关系图谱',network],history:['双股复盘',historyPage],indices:['指数库',indices],allocation:['指数增强',allocation],tour:['研究说明',tour]}
+function home(){
+ app.innerHTML=`<section class="hero">
+  <div><div class="heroDate">沪深市场　 /　 2026.12.11</div><h1>洞见 · 股票关系研究</h1>
+  <div class="find"><input id="find" type="search" aria-label="搜索股票名称或代码" placeholder="输入公司名称或代码，打开关系图谱" autocomplete="off"><div id="picks"></div></div>
+  <div class="quick">查看图谱　<a href="#network?q=002403">爱仕达</a><a href="#network?q=000333">美的集团</a><a href="#network?q=600519">贵州茅台</a></div></div>
+  <svg aria-hidden="true" viewBox="0 0 480 210"><g stroke="#9cbffa" fill="none" opacity=".65"><path d="M8 120 104 38 180 123 300 66 410 147 460 42 300 66 290 176 180 123 80 195 8 120 180 123 104 38 300 66M80 195 104 38M290 176 410 147M180 123 410 147M246 12 180 123 290 176 460 42"/><circle cx="180" cy="123" r="34"/><circle cx="300" cy="66" r="24"/></g>
+  ${[[8,120],[104,38],[180,123],[300,66],[410,147],[460,42],[290,176],[80,195],[246,12]].map(([x,y],k)=>`<circle fill="${k===2||k===3?'#6ae1db':'#c6ddff'}" r="${k===2||k===3?9:4}" cx="${x}" cy="${y}"/>`).join('')}</svg></section>
+  <div class="deskGrid"><section class="panel pad">
+  <div class="row"><h2>股价跟哪项业务走得更近？</h2><a href="#recognition?q=002403">查看爱仕达 →</a></div>
+  <p class="sub">爱仕达 · 机器人与家电的相关系数之差</p>
+  <div class="miniChart">${[['基期','+0.306',.306],['发现期','−0.272',-.272],['复核期','−0.125',-.125]].map(([label,num,x])=>`<div><span>${label}</span><div><i style="${x>0?'left':'right'}:50%;width:${Math.abs(x)*135}%;background:var(${x>0?'--ib':'--ia'})"></i></div><strong>${num}</strong></div>`).join('')}</div>
+  <p class="note">复核期仍偏向家电。剔除三个极端交易日后，联动差缩小至 −0.054，低于延续门槛。<a href="#recognition?q=002403&line=drop">核对稳健性</a></p></section>
+  <section class="panel pad"><div class="row"><h2>比较参照组</h2><a href="#review?q=000333">收盘复盘 →</a></div>
+  <p class="sub">美的集团 · 近 20 个交易日</p>
+  ${metrics([['累计涨跌幅','+3.58%','up'],['相对近邻','−4.09','down'],['相对行业','+8.56','up']])}
+  <p class="note">相对差按百分点计算。11 月 13 日固定名单，12 月 11 日复盘。<a href="#review?q=000333&span=5">查看最近 5 日</a></p></section></div>
+  <div class="workLinks">${[['network?q=600519','关系图谱','5,212 家公司 · 调节权重'],['history','双股复盘','6 组股票 · 22 期观察'],['indices','指数库','7 条基准 · 13 条自编指数'],['allocation','指数增强','4 组母指数 · 8 种设置']].map(([url,title,detail])=>`<a class="panel" href="#${url}"><strong>${title} →</strong><small>${detail}</small></a>`).join('')}</div>`
+ bindSearch()
+}
+const studyPage=page=>params=>Studies.mount(app,page,params.toString(),u.stocks)
+const pages={home:['首页',home],recognition:['市场认知',studyPage('recognition')],review:['收盘复盘',studyPage('review')],network:['关系图谱',network],history:['双股复盘',historyPage],indices:['指数库',indices],allocation:['指数增强',allocation],tour:['研究说明',tour]}
 async function route(){
- const id=++revision, [key,query]=location.hash.slice(1).split('?'),p=Object.hasOwn(pages,key)?key:'network'
+ const id=++revision, [key,query]=location.hash.slice(1).split('?'),p=Object.hasOwn(pages,key)?key:'home'
  document.title=pages[p][0]+' · 洞见'
- document.querySelectorAll('nav a').forEach(a=>{a.classList.toggle('on',a.hash==='#'+p);if(a.classList.contains('on'))a.setAttribute('aria-current','page');else a.removeAttribute('aria-current')})
+ const q=new URLSearchParams(query).get('q')
+ if(['network','recognition','review'].includes(p))app.dataset.last=q|| (p==='network'?'600519':'002403')
+ document.querySelectorAll('nav a').forEach(a=>{
+  const target=a.hash.slice(1).split('?')[0]
+  if(['network','recognition','review'].includes(target)&&app.dataset.last&&/^\d{6}$/.test(app.dataset.last)&&app.dataset.last!=='688798')a.href='#'+target+'?q='+app.dataset.last
+  a.classList.toggle('on',target===p);if(a.classList.contains('on'))a.setAttribute('aria-current','page');else a.removeAttribute('aria-current')})
  renderPlot=null
+ const study=['recognition','review'].includes(p)
+ if(!study)window.Studies?.close()
  const y=window.scrollY
- if(y>0)window.scrollTo(0,0)
+ if(y>0&&(!study||app.dataset.view!==p||app.dataset.company!==(new URLSearchParams(query).get("q")||"")))window.scrollTo(0,0)
+ app.dataset.view=p
+ app.dataset.company=new URLSearchParams(query).get('q')||''
  const timer=setTimeout(()=>{if(id===revision)app.innerHTML='<div class="state">正在读取研究结果…</div>'},300)
  try{
-  if(['network','history','indices'].includes(p))u=await data('universe')
+  if(['network','history','indices','home','recognition','review'].includes(p))u=await data('universe')
   if(id===revision)await pages[p][1](new URLSearchParams(query),id)
  }catch(e){if(id===revision){app.innerHTML='<div class="state">本页未能载入。请通过在线地址或本机 HTTP 服务打开。 <button id="retry">重试</button>　<a href="report.html">阅读报告</a></div>';$('#retry').onclick=route}}
  finally{clearTimeout(timer)}
