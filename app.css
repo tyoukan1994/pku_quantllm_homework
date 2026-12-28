@@ -59,15 +59,12 @@ button.flat{border:0;background:none;color:var(--b);padding:3px}
 .legend{column-gap:18px;font-size:13px}
 .legend i{display:inline-block;width:23px;margin:0 6px 3px 0;border-top:2px solid var(--b)}
 .legend i.dotted{border-color:#95a9c7;border-top-style:dashed}
-.panel.map{background:linear-gradient(165deg,#fff 18%,#f4f9ff)}
 .graph{position:relative;isolation:isolate;aspect-ratio:760/440;width:100%;margin:0 auto 12px;max-width:790px}
 .graph svg{width:100%;height:100%;overflow:visible}
 .graph .node{display:flex;flex-direction:column;align-items:center;justify-content:center;position:absolute;transform:translate(-50%,-50%);z-index:1;min-width:16%;padding:6px 9px;font-weight:620;font-size:15px;border:1px solid #c8dbf4;border-radius:9px;box-shadow:0 3px 10px #4266a916}
 .graph .node small{font-size:12px}
-.graph .node.active{background:#e8f2ff;border-color:var(--b);color:#0951c3;box-shadow:0 0 0 3px #216dff21}
 .graph .node:hover{border-color:#588de3;color:var(--b)}
-.graph .core{border-radius:50%;background:linear-gradient(150deg,#488afe,#0e4ac2);width:17%;min-width:112px;aspect-ratio:1;padding:0;left:50%;top:50%;color:white;font-size:16px;box-shadow:0 0 0 8px #1d66e61b,0 6px 22px #0c65eb34;border-color:#cfe1ff}
-.graph .core small{color:#e1edfe;font-size:13px}
+.graph .core{left:50%;top:50%;font-size:16px;min-width:100px}.graph .core small{color:#e1edfe;font-size:13px}
 .graph .node.core:hover{color:white}
 .end{padding-top:14px;border-top:1px solid var(--line)}
 .metrics{margin:15px 0 17px;align-items:stretch;flex-wrap:wrap;gap:12px 0}
@@ -159,14 +156,6 @@ button:disabled{cursor:default;opacity:.6}
 .pickDialog{padding:0;border:none;border-radius:12px;color:var(--ink);width:min(770px,94%);max-height:92vh}
 .pickDialog::backdrop{background:#0a1b396b}
 .pickDialog>.dsRow{padding:14px 22px;border-bottom:1px solid var(--border)}
-.hero{position:relative;background:radial-gradient(ellipse at 83% 120%,#1a73a0,transparent 55%),linear-gradient(111deg,#132e57,#164992);border-radius:12px;margin-top:22px;padding:30px clamp(20px,4vw,56px);color:white}
-.hero h1{font-size:clamp(24px,2.6vw,34px);margin:5px 0 18px}
-.heroDate,.quick,.quick a{color:#d2e4ff;font-size:14px}
-.hero svg{position:absolute;right:4%;width:41%;top:8%;height:84%;pointer-events:none}
-.hero .find{width:min(470px,52%);color:var(--ink)}
-.hero input{width:100%;border:0;height:47px}
-.quick{display:flex;flex-wrap:wrap;gap:14px;margin-top:13px}
-.quick a{color:white}
 .deskGrid,.workLinks{display:grid;grid-template-columns:1.2fr 1fr;gap:var(--frame-gap);margin-top:var(--frame-gap)}
 .deskGrid>section{display:flex;flex-direction:column;min-width:0}
 .deskGrid .note{margin:0}
@@ -191,18 +180,12 @@ button:disabled{cursor:default;opacity:.6}
 @media(max-width:920px){
  .deskGrid{grid-template-columns:minmax(0,1fr)}
  .dsRoot>.dsProof{gap:12px}
- .hero .find{width:min(450px,65%)}
 }
 @media(max-width:650px){
  :root{--frame-gap:12px}
  .bar nav a{font-size:14px}
- .hero{margin-top:13px;padding:22px 17px}
- .hero svg{opacity:.34;height:39%;width:30%;top:0;right:2%}
- .hero .find{width:100%}
- .hero input{font-size:14px}
  .workLinks a{padding:13px;font-size:14px}
  .workLinks small,.quick,.quick a{font-size:12px}
- .quick{gap:9px}
  .returns>div{grid-template-columns:85px 1fr 63px;gap:5px;font-size:12px}
  .dsModal .dsList button{white-space:normal}
  .deskGrid .metrics{padding:17px 0}
