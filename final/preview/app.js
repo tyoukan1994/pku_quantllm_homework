@@ -19,27 +19,10 @@ const idx=c=>u.stocks.findIndex(x=>x[0]===c||x[0].slice(0,6)===c)
 const ref=c=>{const i=idx(c);return i<0?esc(c):name(i)}
 const go=(p,query={})=>{let s='#'+p+(Object.keys(query).length?'?'+new URLSearchParams(query):'');if(location.hash===s)route();else location.hash=s}
 const on=(sel,fn)=>{document.querySelectorAll(sel).forEach(el=>el.onclick=()=>fn(el))}
-const tabs=(pairs,sel,action)=>`<div class="tabs">${pairs.map(([id,n])=>`<button data-${action}="${id}" class="${sel===id?'on':''}" aria-pressed="${sel===id}">${n}</button>`).join('')}</div>`
-function bindSearch(){
- const find=$('#find'),picks=$('#picks')
- const search=()=>{
-    const s=find.value.normalize('NFKC').trim().toUpperCase()
-    const hits=s?u.stocks.map((x,k)=>[x,k]).filter(([x])=>x.some(t=>t.normalize('NFKC').toUpperCase().includes(s))).slice(0,9):[]
-    picks.innerHTML=hits.map(([[code,label]])=>`<button data-code="${code}">${esc(label)}<small>${code}</small></button>`).join('')||(s?'<span>本期可比名单中未找到该股票</span>':'')
-    on('[data-code]',el=>go('network',{q:el.dataset.code.slice(0,6)}))
- }
- find.oninput=search;find.onfocus=search
- find.onkeydown=e=>{
-    if(e.key==='Enter'&&!e.isComposing)picks.querySelector('button')?.click()
-    if(e.key==='Escape'){picks.innerHTML='';find.blur()}
-    if(e.key==='ArrowDown'){e.preventDefault();picks.querySelector('button')?.focus()}
- }
- picks.onmousedown=e=>{if(e.target.closest('button'))e.preventDefault()}
- picks.onkeydown=e=>{if(e.key==='Escape'){find.focus();picks.innerHTML=''}if(e.key==='ArrowDown'||e.key==='ArrowUp'){e.preventDefault();(e.key==='ArrowDown'?e.target.nextElementSibling:e.target.previousElementSibling||find)?.focus()}}
- $('.find').onfocusout=e=>{if(!$('.find')?.contains(e.relatedTarget))picks.innerHTML=''}
- search()
+const tabs=(pairs,sel,action)=>`<div class="tabs" role="group" aria-label="选择母指数">${pairs.map(([id,n])=>`<button data-${action}="${id}" class="${sel===id?'on':''}" aria-pressed="${sel===id}">${n}</button>`).join('')}</div>`
+function bindSearch(hero=false){
+ Studies.lookup($('#lookup'),{stocks:u.stocks,hero,onPick:s=>go('network',{q:s.slice(0,6)})})
 }
-let qState
 async function network(params,id){
  let i=idx(params.get('q')||'600519')
  if(i<0){app.innerHTML=`<div class="state">本期没有该公司记录。<a href="#network">返回图谱</a></div>`;return}
@@ -51,10 +34,9 @@ async function network(params,id){
  rememberStock('network',short(i),new URLSearchParams({q:short(i),peer:short(pick.n)}))
  let w=u.weights.slice()
  const chosen=[['600519','贵州茅台'],['002403','爱仕达'],['000333','美的集团'],['600036','招商银行']]
- qState={i,rows}
  app.innerHTML=`<div class="line"><div class="tools"><h1>关系图谱</h1><a href="${stockUrl('recognition',short(i))}">市场认知</a><a href="${stockUrl('review',short(i))}">收盘复盘</a></div>
- <div class="tools"><div class="switch">${chosen.map(([code,label])=>`<button class="${code===short(i)?'on':''}" data-code="${code}">${label}</button>`).join('')}</div>
- <div class="find"><input id="find" type="search" placeholder="搜索股票名称或代码" autocomplete="off" aria-label="搜索股票名称或代码"><div id="picks"></div></div></div></div>
+ <div class="tools"><div class="switch">${chosen.map(([code,label])=>`<button class="${code===short(i)?'on':''}" aria-pressed="${code===short(i)}" data-code="${code}">${label}</button>`).join('')}</div>
+ <div id="lookup"></div></div></div>
  <div class="layout"><section class="panel pad map"><div class="row"><div class="tools"><h2>${name(i)}</h2><span class="sub">${stock(i)[0]}</span></div>
  <div class="legend"><span><i></i>双向前十</span><span><i class="dotted"></i>单向前十</span></div></div>
  <div class="graph" id="map"></div>
@@ -66,7 +48,8 @@ async function network(params,id){
  <section class="panel section" id="list"><div class="row thead"><h2>前十近邻</h2><div class="tools"><span class="sub">原始名次基于全市场，试调后仅在这十家内重排。</span><button id="csv">导出对照</button></div></div>
  <div id="near"></div></section>`
  bindSearch()
- $('#down').onclick=e=>{e.preventDefault();$('#list').scrollIntoView({block:'start'})}
+ on('.switch [data-code]',el=>go('network',{q:el.dataset.code}))
+ $('#down').onclick=e=>{e.preventDefault();$('#list').scrollIntoView({block:'start',behavior:motion()?'smooth':'auto'});$('#near tr.selected button')?.focus({preventScroll:true})}
  $('#follow').onclick=()=>go('network',{q:short(pick.n)})
  let sorted
  $('#csv').onclick=()=>{
@@ -75,18 +58,28 @@ async function network(params,id){
  }
  const draw=()=>{
    const xy=k=>{let a=k*Math.PI/5;return [50+[0,25,36,36,25,0,-25,-36,-36,-25][k],50-39*Math.cos(a)]}
-   $('#map').innerHTML=`<svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"><defs><pattern id="dots" width="2.6" height="4.3" patternUnits="userSpaceOnUse"><circle cx=".2" cy=".3" r=".12" fill="#aac3e2"/></pattern></defs><rect width="100" height="100" fill="url(#dots)" opacity=".55"/>
-    ${[13,24,38].map(r=>`<circle cx="50" cy="50" r="${r}" fill="${r===24?'#e0eeff55':'none'}" stroke="#dae7fa" stroke-width=".16"/>`).join('')}
-    ${rows.map((r,k)=>{let [x,y]=xy(k);return `<line vector-effect="non-scaling-stroke" x1="50" y1="50" x2="${x}" y2="${y}" stroke="${r===pick?'#125ed8':r.b<=10?'#629bf1':'#98b4d4'}" stroke-width="${r===pick?3:r.b<=10?1.8:1.4}" stroke-dasharray="${r.b<=10?'none':'5 4'}"/>`}).join('')}</svg>
+   $('#map').innerHTML=`<svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">
+    ${rows.map((r,k)=>{let [x,y]=xy(k);return `<line data-edge="${r.k}" vector-effect="non-scaling-stroke" x1="50" y1="50" x2="${x}" y2="${y}" stroke="${r.b<=10?'#7b9dc4':'#a9bdd3'}" stroke-width="1.3" stroke-dasharray="${r.b<=10?'none':'5 4'}"/>`}).join('')}</svg>
     <div class="node core">${name(i)}<small>${short(i)}</small></div>
     ${rows.map((r,k)=>{const [x,y]=xy(k);return `<button class="node ${r===pick?'active':''}" data-pick="${r.k}" aria-pressed="${r===pick}" style="left:${x}%;top:${y}%">${name(r.n)}<small>第 ${r.k} 名</small></button>`}).join('')}`
    on('.node[data-pick]',el=>select(+el.dataset.pick))
  }
  function select(k){
-    pick=rows[k-1];$('#outside')?.remove();rememberStock('network',short(i),new URLSearchParams({q:short(i),peer:short(pick.n)}));history.replaceState(null,'','#network?q='+short(i)+'&peer='+short(pick.n));draw();show()
+    pick=rows[k-1];$('#outside')?.remove();rememberStock('network',short(i),new URLSearchParams({q:short(i),peer:short(pick.n)}));history.replaceState(null,'','#network?q='+short(i)+'&peer='+short(pick.n));show()
  }
  function show(){
+    document.querySelectorAll('[data-pick]').forEach(node=>{
+      const k=+node.dataset.pick,active=k===pick.k
+      node.setAttribute('aria-pressed',String(active))
+      node.classList.toggle('active',active)
+      $('#map [data-edge="'+k+'"]').classList.toggle('active',active)
+    })
     const sum=w.reduce((a,b)=>a+b),norm=w.map(v=>v/sum),changed=w.some((v,j)=>v!==u.weights[j])
+    document.querySelectorAll('[data-w]').forEach((el,j)=>{
+      el.style.setProperty('--fill',el.value/100+'%')
+      el.setAttribute('aria-valuetext',pct(el.value/10000,2)+'，归一化占比 '+pct(norm[j],1))
+    })
+    $('#reset').disabled=!changed
     for(const r of rows)r.now=changed?Math.sqrt(Math.max(0,2-2*norm.reduce((s,a,j)=>s+a*r.x[j],0))):r.d
     sorted=rows.slice().sort((a,b)=>a.now-b.now||a.k-b.k)
     const vals=norm.map((v,j)=>v*pick.x[j]),strong=vals.indexOf(Math.max(...vals)),pos=sorted.indexOf(pick)+1
@@ -95,8 +88,16 @@ async function network(params,id){
     vals.forEach((v,j)=>{$('#w'+j).textContent=pct(norm[j],1);const el=$('#g'+j);el.textContent=signed(v,3);el.className=v>0?'gain':v<0?'loss':'sub'})
     $('#detail').innerHTML=`<b>${pick.b<=10?'双向近邻':'单向近邻'}</b>　${vals[strong]>0?u.groups[strong]+'对拉近距离的贡献最大。':'当前没有正向贡献。'}${changed?'试调后在这十家中排第 '+pos+'，图上仍标原始名次。':'正值拉近，负值拉远。拖动滑块可查看组内排名变化。'}`
     $('#follow').textContent='以'+stock(pick.n)[1]+'为中心查看'
+    const horizontal=$('#near .tablewrap')?.scrollLeft||0
+    const key=$('#near button:focus')?.closest('tr')?.dataset.sel
     $('#near').innerHTML=table(['公司','代码','全市场名次','反向名次','关系','学习距离','试调距离','组内试排名'],sorted.map((r,j)=>`<tr class="click ${r===pick?'selected':''}" data-sel="${r.k}"><td><button>${name(r.n)}</button></td><td>${stock(r.n)[0]}</td><td>${r.k}</td><td>${r.b}</td><td>${r.b<=10?'双向':'单向'}</td><td>${fmt(r.d,4)}</td><td>${fmt(r.now,4)}</td><td>${j+1}</td></tr>`).join(''))
-    on('[data-sel]',el=>{select(+el.dataset.sel);$('#pair').scrollIntoView({block:'center'})})
+    $('#near .tablewrap').scrollLeft=horizontal
+    if(key)$('#near [data-sel="'+key+'"] button').focus({preventScroll:true})
+    on('[data-sel]',el=>{
+      select(+el.dataset.sel)
+      const r=$('#pair').getBoundingClientRect()
+      if(r.top<58||r.bottom>innerHeight)$('#pair').scrollIntoView({block:'center',behavior:motion()?'smooth':'auto'})
+    })
  }
  document.querySelectorAll('[data-w]').forEach(el=>el.oninput=()=>{
     let j=+el.dataset.w;w[j]=+el.value/10000
@@ -104,6 +105,23 @@ async function network(params,id){
     show()
  })
  $('#reset').onclick=()=>{w=u.weights.slice();document.querySelectorAll('[data-w]').forEach((el,j)=>el.value=Math.round(10000*w[j]));show()}
+ function trace(k,over){
+   for(const target of ['edge','pick','sel'])document.querySelector('[data-'+target+'="'+k+'"]')?.classList.toggle('traced',over)
+ }
+ for(const box of [$('#map'),$('#near')]){
+   for(const event of ['pointerover','pointerout','focusin','focusout'])box.addEventListener(event,e=>{
+     const el=e.target.closest('[data-pick],[data-sel]')
+     if(!el||el.contains(e.relatedTarget))return
+     trace(el.dataset.pick||el.dataset.sel,event==='pointerover'||event==='focusin')
+   })
+ }
+ $('#map').onkeydown=e=>{
+   const k=+e.target.dataset.pick
+   if(!k||!['ArrowRight','ArrowDown','ArrowLeft','ArrowUp'].includes(e.key))return
+   e.preventDefault()
+   const next=(k+(e.key==='ArrowRight'||e.key==='ArrowDown'?10:8))%10+1
+   $('[data-pick="'+next+'"]').focus({preventScroll:true})
+ }
  draw();show()
 }
 
@@ -127,13 +145,18 @@ function plot(dates,lines,format,subtitle=''){
  const read=i=>{
   k=Math.max(0,Math.min(dates.length-1,i))
   $('#cross').innerHTML=`<path d="M${x(k)} ${T}V${B}" stroke="#90a9c9" stroke-dasharray="3 3"/>`+lines.map(([,ar],j)=>`<circle cx="${x(k)}" cy="${y(ar[k])}" r="4" fill="${palette[j]}" stroke="white"/>`).join('')
-  tip.innerHTML=`<b>${dates[k]}</b>`+lines.map(([name,ar],j)=>`<div style="color:${palette[j]}">${name}　${format(ar[k])}</div>`).join('')
+  tip.innerHTML=`<b>${dates[k]}</b>`+lines.map(([name,ar],j)=>`<div><i style="background:${palette[j]}"></i>${name}<strong>${format(ar[k])}</strong></div>`).join('')
   tip.style.display='block';tip.style.left=(x(k)<W*.55?'auto':'8px');tip.style.right=x(k)<W*.55?'8px':'auto'
  }
  svg.onpointermove=svg.onpointerdown=e=>{const t=svg.getBoundingClientRect();read(Math.round(((e.clientX-t.left)*W/t.width-L)/(W-R-L)*(dates.length-1)))}
  box.onfocus=()=>read(k)
- box.onkeydown=e=>{if(e.key==='ArrowLeft'||e.key==='ArrowRight'){e.preventDefault();read(k+(e.key==='ArrowLeft'?-1:1))}}
- box.onpointerleave=box.onblur=()=>{tip.style.display='none';$('#cross').innerHTML=''}
+ box.onkeydown=e=>{
+   if(e.key==='Escape'){box.blur();return}
+   const i={ArrowLeft:k-1,ArrowRight:k+1,Home:0,End:dates.length-1}[e.key]
+   if(i!=null){e.preventDefault();read(i)}
+ }
+ box.onblur=()=>{tip.style.display='none';el.querySelector('#cross').innerHTML=''}
+ box.onpointerleave=e=>{if(e.pointerType!=='touch')box.onblur()}
 }
 async function historyPage(params,id){
  const a=await data('history');if(revision!==id)return
@@ -164,6 +187,8 @@ async function historyPage(params,id){
  renderPlot()
 }
 async function indices(params,id){
+ const prev=$('.library .tablewrap'), from=prev?.scrollTop
+ const focused=prev?.contains(document.activeElement)
  const lib=await data('indices');if(id!==revision)return
  const items=lib.items,r=items.find(v=>v.id===params.get('key'))||items.find(v=>v.id==='asd30')
  currentIndex=r.id
@@ -172,7 +197,7 @@ async function indices(params,id){
  updateNav()
  app.innerHTML=`<div class="line"><div class="tools"><h1>指数库</h1><span class="sub">7 条公开指数　·　13 条自编规则</span></div><select aria-label="选择指数" id="choose">${opts(items.map(v=>[v.id,v.name]),r.id)}</select></div>
  <div class="layout library"><section class="panel"><div class="row thead"><h2>区间表现</h2><span class="sub">2025-01-02 至 2026-12-11</span></div>
- ${table(['指数','类别','数量','累计收益','最大回撤'],items.map(v=>`<tr class="click ${r===v?'selected':''}" data-index="${v.id}"><td><button>${v.name}</button><small>${v.code}</small></td><td>${v.kind}</td><td>${v.n}</td><td class="${tone(v.total)}">${pct(v.total)}</td><td>${pct(v.drawdown,1)}</td></tr>`).join(''))}</section>
+ ${table(['指数','类别','数量','累计收益','最大回撤'],items.map(v=>`<tr class="click ${r===v?'selected':''}" aria-selected="${r===v}" data-index="${v.id}"><td><button>${v.name}</button><small>${v.code}</small></td><td>${v.kind}</td><td>${v.n}</td><td class="${tone(v.total)}">${pct(v.total)}</td><td>${pct(v.drawdown,1)}</td></tr>`).join(''))}</section>
  <section class="panel pad"><div class="row"><div class="tools"><h2>${r.name}</h2><span class="tag">${r.nav?'自编规则':'公开指数'}</span></div>${r.nav?`<select id="compare" aria-label="叠加对比"><option value="">不叠加</option>${opts(items.filter(v=>v.nav&&v!==r).map(v=>[v.id,v.name]),params.get('compare')??(r.id==='asd30'?'maotai30':r.id==='maotai30'?'asd30':''))}</select>`:''}</div>
  <p class="sub">${r.about}</p>
  ${metrics([['累计收益',pct(r.total),tone(r.total)],['最大回撤',pct(r.drawdown)],['年化波动',pct(r.vol)]])}
@@ -184,6 +209,12 @@ async function indices(params,id){
  <div class="sub section">最近调样生效日　${r.trade}　·　区间内共 ${r.count} 期</div>
  </section></div>
  ${r.rotations?`<section class="panel section"><div class="row thead"><h2>调样记录</h2><span class="sub">每期 30 家</span></div>${table(['信号日','生效日','保留比例','新进','移出'],r.rotations.slice().reverse().map(f=>`<tr><td>${f.day}</td><td>${f.trade}</td><td>${pct(f.retained,1)}</td><td>${f.added}</td><td>${f.removed}</td></tr>`).join(''))}</section>`:''}`
+ const viewport=$('.library .tablewrap'),sel=viewport.querySelector('.selected')
+ if(from!=null)viewport.scrollTop=from
+ const bounds=viewport.getBoundingClientRect(), row=sel.getBoundingClientRect()
+ if(row.top<bounds.top+36||row.bottom>bounds.bottom)
+   viewport.scrollTop+=row.top-bounds.top-(viewport.clientHeight-row.height)/2
+ if(focused)sel.querySelector('button').focus({preventScroll:true})
  on('[data-index]',el=>go('indices',{key:el.dataset.index}))
  $('#choose').onchange=e=>go('indices',{key:e.target.value})
  if(r.nav){
@@ -244,25 +275,29 @@ function tour(){
  <p>本页面读取固定日期的计算结果，不接入实时行情。研究终端的自编指数、任意双股逐期计算、重新训练和交易仿真需要本地环境。部分补充试验使用过同一段历史，不能当作新样本验证。结果仅供课程研究。</p>
  <p><a href="https://github.com/tyoukan1994/pku_quantllm_homework/tree/main/final">查看计算方法和结果表</a></p></article>`
 }
+const homeSigns=[
+ '<path d="M9 10 17 17 28 7M18 18l10 9M17 18 7 28"/><circle cx="6" cy="7" r="4"/><circle cx="7" cy="28" r="4"/><circle cx="29" cy="7" r="4"/><circle cx="29" cy="28" r="4"/><circle cx="17.8" cy="17.6" r="6" class="fill"/>',
+ '<path d="M4 8v22h28M7 23l7-9 7 4L31 6"/><path d="m7 14 7 6 7-9 10 11" class="alt"/><circle cx="31" cy="6" r="2.6" class="fill"/>',
+ '<path d="M10 4H4v26h22v-5M10 4h21v21H10z"/><path d="M15 20v-5m5 5V9m6 11v-8" class="alt"/>',
+ '<path d="M4 31h28M7 26v-6m7 6V15m7 11v-9m7 9V12"/><path d="m5 14 8-6 7 3 10-8m-7 0h7v7" class="alt"/>'
+]
 function home(){
  app.innerHTML=`<section class="hero">
-  <div><div class="heroDate">沪深市场　 /　 2026.12.11</div><h1>洞见 · 股票关系研究</h1>
-  <div class="find"><input id="find" type="search" aria-label="搜索股票名称或代码" placeholder="输入公司名称或代码，打开关系图谱" autocomplete="off"><div id="picks"></div></div>
-  <div class="quick">查看图谱　<a href="#network?q=002403">爱仕达</a><a href="#network?q=000333">美的集团</a><a href="#network?q=600519">贵州茅台</a></div></div>
-  <svg aria-hidden="true" viewBox="0 0 480 210"><g stroke="#9cbffa" fill="none" opacity=".65"><path d="M8 120 104 38 180 123 300 66 410 147 460 42 300 66 290 176 180 123 80 195 8 120 180 123 104 38 300 66M80 195 104 38M290 176 410 147M180 123 410 147M246 12 180 123 290 176 460 42"/><circle cx="180" cy="123" r="34"/><circle cx="300" cy="66" r="24"/></g>
-  ${[[8,120],[104,38],[180,123],[300,66],[410,147],[460,42],[290,176],[80,195],[246,12]].map(([x,y],k)=>`<circle fill="${k===2||k===3?'#6ae1db':'#c6ddff'}" r="${k===2||k===3?9:4}" cx="${x}" cy="${y}"/>`).join('')}</svg></section>
+  <div class="sky"></div><div class="front"><h1>洞见 · 股票关系研究</h1>
+  <div id="lookup"></div>
+  <div class="quick"><span>查看图谱</span><a href="#network?q=002403">爱仕达</a><a href="#network?q=000333">美的集团</a><a href="#network?q=600519">贵州茅台</a><small>沪深市场　2026.12.11</small></div></div></section>
+  <div class="workLinks">${[['network?q=600519','关系图谱','5,212 家公司 · 调节权重'],['history','双股复盘','6 组股票 · 22 期观察'],['indices','指数库','7 条基准 · 13 条自编指数'],['allocation','指数增强','4 组母指数 · 8 种设置']].map(([url,title,detail],i)=>`<a class="panel" href="#${url}"><svg viewBox="0 0 36 36" aria-hidden="true">${homeSigns[i]}</svg><span><strong>${title}</strong><small>${detail}</small></span></a>`).join('')}</div>
   <div class="deskGrid"><section class="panel pad">
-  <div class="row"><h2>股价跟哪项业务走得更近？</h2><a href="#recognition?q=002403">查看爱仕达 →</a></div>
+  <div class="row"><h2>股价跟哪项业务走得更近？</h2><a href="#recognition?q=002403">查看爱仕达</a></div>
   <p class="sub">爱仕达 · 机器人与家电的相关系数之差</p>
   <div class="miniChart">${[['基期','+0.306',.306],['发现期','−0.272',-.272],['复核期','−0.125',-.125]].map(([label,num,x])=>`<div><span>${label}</span><div><i style="${x>0?'left':'right'}:50%;width:${Math.abs(x)*135}%;background:var(${x>0?'--ib':'--ia'})"></i></div><strong>${num}</strong></div>`).join('')}</div>
   <p class="note">剔除三个极端日后，联动差缩至 −0.054，低于延续门槛。<a href="#recognition?q=002403&line=drop">核对稳健性</a></p></section>
-  <section class="panel pad"><div class="row"><h2>比较参照组</h2><a href="#review?q=000333">收盘复盘 →</a></div>
+  <section class="panel pad"><div class="row"><h2>比较参照组</h2><a href="#review?q=000333">收盘复盘</a></div>
   <p class="sub">美的集团 · 近 20 个交易日</p>
   ${metrics([['累计涨跌幅','+3.58%','up'],['相对近邻','−4.09','down'],['相对行业','+8.56','up']])}
   <p class="note">相对差单位为百分点，11 月 13 日固定名单。<a href="#review?q=000333&span=5">查看最近 5 日</a></p></section></div>
-  <a class="panel weightLink" href="#recognition?q=000338&panel=weights"><strong>潍柴动力 · 电力设备</strong><span>同一机构估值权重</span><b>41.19%　→　44.60%</b><span>2026 年 8 月至 11 月</span><em>查看权重变化 →</em></a>
-  <div class="workLinks">${[['network?q=600519','关系图谱','5,212 家公司 · 调节权重'],['history','双股复盘','6 组股票 · 22 期观察'],['indices','指数库','7 条基准 · 13 条自编指数'],['allocation','指数增强','4 组母指数 · 8 种设置']].map(([url,title,detail])=>`<a class="panel" href="#${url}"><strong>${title} →</strong><small>${detail}</small></a>`).join('')}</div>`
- bindSearch()
+  <a class="panel weightLink" href="#recognition?q=000338&panel=weights"><strong>潍柴动力 · 电力设备</strong><span>同一机构估值权重</span><b>41.19%　→　44.60%</b><span>2026 年 8 月至 11 月</span><em>查看权重变化</em></a>`
+ bindSearch(true)
 }
 const stockUrl=(target,code)=>'#'+target+'?'+(views.get(target+code)||'q='+code)
 const studyPage=page=>params=>Studies.mount(app,page,params.toString(),u.stocks,stockUrl)
@@ -274,7 +309,7 @@ function rememberStock(page,code,params){
  if(!/^\d{6}$/.test(code)||code==='688798'||u&&idx(code)<0)return
  currentCompany=code
  const next=new URLSearchParams({q:code})
- const allowed={recognition:['stage','line','panel','part','year'],review:['span','rank'],network:['peer'],history:[]}
+ const allowed={recognition:['stage','line','panel','part','year','tab'],review:['span','rank'],network:['peer'],history:[]}
  for(const key of allowed[page])if(params.has(key))next.set(key,params.get(key))
  views.set(page+code,next.toString())
  updateNav()
@@ -306,18 +341,41 @@ async function route(){
  updateNav(p)
  renderPlot=null
  const study=['recognition','review'].includes(p)
+ Studies.closeLookup()
  if(!study)window.Studies?.close()
  const y=window.scrollY
- if(y>0&&(!study||app.dataset.view!==p||app.dataset.company!==(new URLSearchParams(query).get("q")||"")))window.scrollTo(0,0)
+ if(y>0&&(app.dataset.view!==p||app.dataset.company!==(params.get('q')||'')))window.scrollTo(0,0)
+ if(app.dataset.view!==p) {
+   app.getAnimations().forEach(a=>a.cancel())
+   if(motion())app.animate([{opacity:.65},{opacity:1}],{duration:135,easing:'ease-out'})
+ }
  app.dataset.view=p
  app.dataset.company=new URLSearchParams(query).get('q')||''
- const timer=setTimeout(()=>{if(id===revision)app.innerHTML='<div class="state">正在读取研究结果…</div>'},300)
+ const previous=document.activeElement?.closest('main select,main button[data-base],main .switch button')
+ const focusKey=previous?.id||previous?.dataset?.base||previous?.dataset?.code
+ const timer=setTimeout(()=>{if(id===revision&&!study)app.innerHTML='<div class="state">正在读取研究结果…</div>'},300)
  try{
   if(['network','history','indices','home','recognition','review'].includes(p))u=await data('universe')
   if(id===revision)await pages[p][1](new URLSearchParams(query),id)
- }catch(e){if(id===revision){app.innerHTML='<div class="state">本页未能载入。请通过在线地址或本机 HTTP 服务打开。 <button id="retry">重试</button>　<a href="report.html">阅读报告</a></div>';$('#retry').onclick=route}}
+  if(id===revision&&focusKey&&!study&&document.activeElement===document.body){
+   const control=previous.id?document.getElementById(focusKey):previous.dataset.code?$('.switch .on'):document.querySelector('[data-base="'+focusKey+'"]')
+   control?.focus({preventScroll:true})
+  }
+ }catch(e){if(id===revision){window.Studies?.close();app.innerHTML='<div class="state">本页未能载入。请通过在线地址或本机 HTTP 服务打开。 <button id="retry">重试</button>　<a href="report.html">阅读报告</a></div>';$('#retry').onclick=route}}
  finally{clearTimeout(timer)}
 }
+const motion=()=>!matchMedia('(prefers-reduced-motion:reduce)').matches
+document.addEventListener('keydown',e=>{
+ const group=e.target.closest('.tabs,.switch')
+ if(!group||!e.target.matches('button')||e.altKey||e.metaKey||e.ctrlKey)return
+ const buttons=[...group.querySelectorAll('button:not(:disabled)')]
+ const at=buttons.indexOf(e.target)
+ const to={ArrowLeft:at-1,ArrowRight:at+1,Home:0,End:buttons.length-1}[e.key]
+ if(to==null)return
+ e.preventDefault()
+ const next=buttons[(to+buttons.length)%buttons.length]
+ next.focus({preventScroll:true});next.click()
+})
 let debounce
 window.addEventListener('resize',()=>{clearTimeout(debounce);debounce=setTimeout(()=>renderPlot?.(),90)})
 window.addEventListener('hashchange',route)

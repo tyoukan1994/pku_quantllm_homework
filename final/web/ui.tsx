@@ -6,9 +6,18 @@ export function Icon({name,fill=false,size=16}:{name:string;fill?:boolean;size?:
 }
 export function Dialog({children,title,onClose}:{children:ReactNode;title:string;wide?:boolean;onClose:()=>void}){
   const ref=useRef<HTMLDialogElement>(null)
-  useEffect(()=>{const el=ref.current!;el.showModal();return ()=>el.close()},[])
-  return <dialog className="pickDialog" ref={ref} onCancel={onClose} aria-label={title}>
-    <div className="dsRow"><h2>{title}</h2><button onClick={onClose}>关闭</button></div>{children}
+  useEffect(()=>{
+    const prev=document.activeElement,el=ref.current!
+    el.showModal()
+    el.querySelector('input')?.focus()
+    return ()=>{el.close();if(prev instanceof HTMLElement&&prev.isConnected)prev.focus({preventScroll:true})}
+  },[])
+  return <dialog className="pickDialog" ref={ref} onCancel={onClose} onClick={e=>{
+    if(e.currentTarget!==e.target)return
+    const r=e.currentTarget.getBoundingClientRect()
+    if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)onClose()
+  }} aria-label={title}>
+    <div className="dsRow"><h2>{title}</h2><button className="dismiss" aria-label="关闭" onClick={onClose}>关闭</button></div>{children}
   </dialog>
 }
 export function Tabs<T extends string|number>({label,options,value,onChange}:{label:string;options:ReadonlyArray<readonly [T,string]>;value:T;onChange:(v:T)=>void}){

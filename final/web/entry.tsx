@@ -1,3 +1,5 @@
+import {Lookup} from './lookup'
+export {lookup,closeLookup} from './lookup'
 import {useState} from 'react'
 import {createRoot,type Root} from 'react-dom/client'
 import {Desk} from './context'
@@ -23,13 +25,10 @@ function Page({page,query,stocks,stockUrl}:Props){
   const i=stocks.findIndex(([s])=>s.startsWith(code)&&code.length===6)
   const a=stocks[i]?.[0]||(code==='688798'?'688798.SH':'')
   const [watch,setWatch]=useState(loadWatch)
-  const [search,setSearch]=useState('')
   const early=params.get('stage')==='early'
   const date=early?first:last
-  const hits=search.trim()?stocks.filter(pair=>pair.some(s=>s.normalize('NFKC').toUpperCase().includes(search.trim().normalize('NFKC').toUpperCase()))).slice(0,8):[]
   const url=(p:string,s:string)=>stockUrl(p,s.slice(0,6))
   function setA(s:string){
-    setSearch('')
     const next=new URLSearchParams(params)
     next.set('q',s.slice(0,6))
     for(const k of ['part','focus','omit'])next.delete(k)
@@ -53,11 +52,7 @@ function Page({page,query,stocks,stockUrl}:Props){
       {hasGraph&&<><a href={url('network',a)}>关系图谱</a><a href={url(page==='recognition'?'review':'recognition',a)}>{page==='recognition'?'收盘复盘':'市场认知'}</a></>}</div>
       <div className="tools">
         {watch.length>0&&<select aria-label="我的自选" value="" onChange={e=>setA(e.target.value)}><option value="" disabled>我的自选 · {watch.length}</option>{watch.filter(s=>names[s]).map(s=><option key={s} value={s}>{names[s]}</option>)}</select>}
-        <div className="find" onBlur={e=>{if(!e.currentTarget.contains(e.relatedTarget))setSearch('')}}>
-          <input aria-label="搜索股票名称或代码" type="search" placeholder="搜索股票名称或代码" value={search} autoComplete="off"
-            onChange={e=>setSearch(e.target.value)} onKeyDown={e=>{if(e.key==='Enter'&&!e.nativeEvent.isComposing&&hits.length)setA(hits[0][0]);if(e.key==='Escape')setSearch('')}}/>
-          {search&&<div id="picks">{hits.map(([s,n])=><button key={s} onMouseDown={e=>e.preventDefault()} onClick={()=>setA(s)}>{n}<small>{s}</small></button>)}{!hits.length&&<span>未找到该股票</span>}</div>}
-        </div>
+        <Lookup key={a} stocks={stocks} onPick={setA}/>
       </div>
     </div>
     {!a||(!hasGraph&&page!=='recognition')?<div className="state">本期没有该公司的记录。<a href={url(page,'002403')}>查看爱仕达</a></div>:
