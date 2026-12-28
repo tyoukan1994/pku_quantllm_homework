@@ -137,9 +137,12 @@ def verify():
                 mutual += 1
             else:
                 assert reverse is None
+    # The original pairs remain only as a reference for regression checks.
     pairs = read("history")
     assert len(pairs) == 6 and all(len(p["rows"]) == 22 for p in pairs)
     assert all(t["day"] < t["end"] for p in pairs for t in p["rows"])
+    history = read("track-meta")
+    assert len(history["months"]) == 22 and len(history["ranges"]) == count
     library = read("indices")
     items = library["items"]
     assert len(items) == 20 and sum(bool(x.get("nav")) for x in items) == 13
@@ -151,7 +154,7 @@ def verify():
         assert all(len(y) == len(s["dates"]) for y in s["nav"].values())
     assert len(list((root/"results").glob("*.csv"))) == 11
     print(f"OK · {count} 家公司，{count*10} 条有向关系，其中 {mutual//2} 对互为前十。")
-    print("6 组逐月对照、20 条指数、8 种调仓设置及 11 张图谱与组合结果表已核验。")
+    print(f"双股复盘索引覆盖 {count} 家公司、22 个月，另已核对原版参考记录、20 条指数、8 种调仓设置和 11 张图谱与组合结果表。")
 
 
 if __name__ == "__main__":

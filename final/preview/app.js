@@ -192,52 +192,12 @@ function plot(dates,lines,format,subtitle='',onRead){
  box.onpointerleave=e=>{if(e.pointerType!=='touch')box.onblur()}
 }
 async function historyPage(params,id){
- const a=await data('history');if(revision!==id)return
- if(!params.has('monthly'))return pairDesk(params,id,a)
- const pair=a.find(p=>p.a.slice(0,6)===params.get('q'))
- if(!pair){app.innerHTML='<div class="state">该公司未纳入六组双股复盘。<a href="#history">查看复盘样本</a></div>';return}
- const r=pair.rows
-
- const centre=idx(pair.a),frame=await data('network-'+String(Math.floor(centre/u.step)).padStart(2,'0'))
- if(revision!==id)return
- const inTop=frame[centre%u.step].some(([n])=>stock(n)[0]===pair.b)
- const active=r.filter(m=>m.change!=null&&m.delta!=null&&Math.abs(m.delta)>=.025),aligned=m=>m.delta*m.change<0
- 
- const shorter=active.filter(m=>m.delta<0),longer=active.filter(m=>m.delta>0)
- const result=group=>group.length?group.filter(aligned).length+' / '+group.length:'—'
- app.innerHTML=`<div class="line"><div class="tools">${lineTitle("双股复盘","核对 22 个信号月的距离变化和随后 20 日的去市场相关。")}</div>
- <div class="tools"><a class="inlineLink" href="#history?q=${pair.a.slice(0,6)}&peer=${pair.b.slice(0,6)}">区间对比</a>
- <select id="case" aria-label="选择公司对">${opts(a.map(p=>[p.a,ref(p.a)+' 与 '+ref(p.b)]),pair.a)}</select></div></div>
- <div class="spread paired"><section>
- <div class="row"><h2>${ref(pair.a)} <span class="sub">与</span> ${ref(pair.b)}</h2><a class="inlineLink" href="#network?q=${pair.a.slice(0,6)}${inTop?'&peer='+pair.b.slice(0,6):''}">${inTop?'查看当前配对':ref(pair.b)+'未入当前前十 · 查看近邻'}</a></div>
- <div id="chart"></div></section>
- <aside class="readout"><div class="row"><h2>单月观察</h2><select aria-label="选择信号日" id="signal">${opts(r.slice().reverse().map(m=>[m.day,m.day]),r.at(-1).day)}</select></div>
- <div id="monthRead"></div></aside></div>
- <div class="ledger"><div class="row shelf">${tabs([['summary','方向检验'],['months','逐月明细']],'summary','record','双股记录')}<a href="report.html" class="inlineLink">研究设计</a></div>
- <div id="summary" class="pairSummary">
- <div>${table(['统计项','次数 / 月数'],[['互为前十',r.filter(m=>m.left&&m.right).length+' / '+r.length],['距离缩短后相关提高',result(shorter)],['距离拉长后相关下降',result(longer)],['方向符合 / 明显变化',result(active)]].map(([l,v])=>`<tr><td>${l}</td><td>${v}</td></tr>`).join(''))}</div>
- <div><h3>方向如何判定</h3><p>与三个月前比，距离至少变化 0.025 才判断方向。距离缩短后相关提高，或距离拉长后相关下降，记为符合。横线表示未入前十或缺少可比值。</p>
- <p>全市场逐对核验中，方向符合率为 <b>46.70%</b>，同期始终判断相关下降为 <b>50.32%</b>。数字按月等权，与交易胜率无关。</p></div></div>
- <div id="months" hidden>${table(['信号日','距离','随后相关','正向 / 反向','距离变化','相关变化','是否符合','兑现日'],r.slice().reverse().map(m=>`<tr class="click" data-month="${m.day}"><td><button>${m.day}</button></td><td>${fmt(m.distance,4)}</td><td>${fmt(m.outcome)}</td><td>${m.left||'—'} / ${m.right||'—'}</td><td>${m.delta==null?'—':signed(m.delta,3)}</td><td>${m.change==null?'—':signed(m.change,3)}</td><td>${!active.includes(m)?'—':aligned(m)?'符合':'未符合'}</td><td>${m.end}</td></tr>`).join(''))}</div></div>`
- $('#case').onchange=e=>go('history',{q:e.target.value.slice(0,6),monthly:1})
- switchView('record',k=>{ $('#summary').hidden=k!=='summary';$('#months').hidden=k!=='months' })
- let fixed=r.length-1
- function readMonth(j){
-   const m=r[j??fixed]
-   $('#signal').value=m.day
-   document.querySelectorAll('[data-month]').forEach(el=>el.classList.toggle('selected',el.dataset.month===m.day))
-   const verdict=!active.includes(m)?m.delta==null||m.change==null?'缺少三个月前的对照':'距离变化不足 0.025':aligned(m)?'方向符合':'方向未符合'
-   $('#monthRead').innerHTML=`<div class="judgement">${verdict}</div><dl>${[['学习距离',fmt(m.distance,4)],['随后 20 日去市场相关',fmt(m.outcome)],['距离变化',m.delta==null?'—':signed(m.delta,3)],['相关变化',m.change==null?'—':signed(m.change,3)],['正向 / 反向名次',(m.left||'—')+' / '+(m.right||'—')],['兑现日',m.end]].map(([l,v])=>`<div><dt>${l}</dt><dd>${v}</dd></div>`).join('')}</dl>`
+ if(params.has('monthly')&&!params.has('peer')){
+   const saved=(await data('history')).find(t=>t.a.slice(0,6)===params.get('q'))
+   if(id!==revision)return
+   if(saved)params.set('peer',saved.b.slice(0,6))
  }
- function pin(day){fixed=r.findIndex(m=>m.day===day);readMonth(null);renderPlot()}
- $('#signal').onchange=e=>pin(e.target.value)
- on('[data-month]',el=>{pin(el.dataset.month);$('.paired').scrollIntoView({block:'start',behavior:motion()?'smooth':'auto'})})
- renderPlot=()=>{
-   plot(r.map(m=>m.day),[['学习距离',r.map(m=>m.distance)],['随后 20 日去市场相关',r.map(m=>m.outcome)]],(v,axis)=>fmt(v,axis?2:3),'横轴按信号日排列。相关在后续 20 个交易日结束后才可知。',readMonth)
-   const path=$('.plot polyline').points[fixed]
-   $('.plot svg').insertAdjacentHTML('afterbegin',`<path d="M${path.x} 22v${$('.plot svg').viewBox.baseVal.height-59}" stroke="#aec5df" stroke-dasharray="4 4"/>`)
- }
- readMonth(null);renderPlot()
+ return pairDesk(params,id)
 }
 async function indices(params,id){
  const prev=$('.library .tablewrap'), from=prev?.scrollTop
@@ -364,11 +324,11 @@ function tour(){
  <p><a href="#recognition?q=002403">市场认知</a>以两组业务为参照。先看 9 月初筛，再核对 12 月的延续、去极端日和收入覆盖。方向切换只提供研究线索。<a href="#review?q=000333">收盘复盘</a>则固定期初名单，对比不同参照下的相对表现。前者看相关系数之差，后者看涨跌幅之差。</p>
  <p><a href="#recognition?q=000338&panel=weights">潍柴动力的电力设备估值权重</a>从 41.19% 增至 44.60%。其中 1.117 个百分点来自该业务自身，2.287 个百分点来自其余项目。短期股价联动增强，前十近邻数量差没有变化。仅凭这一家机构的调整，无法认定市场共识发生了变化。</p>
  <h2>找得准，能判断关系会变近吗？</h2>
- <p>2024 年末冻结权重，之后 22 个已兑现的信号月中，学习距离选出的近邻有 21 个月比原评分更同步。但距离变化预测单对股票后续相关变化的方向符合率仅 46.70%。<a href="#history?archive=1">查看六组双股复盘</a>，区分长期相近和短期靠近。</p>
+ <p>2024 年末冻结权重，之后 22 个已兑现的信号月中，学习距离选出的近邻有 21 个月比原评分更同步。但距离变化预测单对股票后续相关变化的方向符合率仅 46.70%。<a href="#history">自选两只股票复盘</a>，区分长期相近和短期靠近。</p>
  <h2>加入关系调仓后，收益和风险如何变化？</h2>
  <p><a href="#indices">指数库</a>展示 7 条基准的区间统计和 13 条自编指数的理论走势。<a href="#allocation">指数增强</a>提供四组独立成交模拟。相同选股信号下，沪深 300 成分等权方案启用调仓后跟踪误差略降，累计收益少了 34.43 个基点。</p>
  <h2>在线版的使用范围</h2>
- <p>本页面读取固定日期的计算结果，不接入实时行情。在线版可自选两只股票比较 5、10、20 日表现，逐月方向检验仅有六组样本。编制新指数、任意双股逐期计算、重新训练和交易仿真需要本地环境。部分补充试验使用过同一段历史，不能当作新样本验证。结果仅供课程研究。</p>
+ <p>本页面读取固定日期的计算结果，不接入实时行情。在线版可自选两只股票查看 22 个月的模型相似度、当月收益相关和随后 20 日去市场相关，也可比较近期 5、10、20 日表现。编制新指数、更新信号、重新训练和交易仿真需要本地环境。部分补充试验使用过同一段历史，不能当作新样本验证。结果仅供课程研究。</p>
  <p><a href="https://github.com/tyoukan1994/pku_quantllm_homework/tree/main/final">查看计算方法和结果表</a></p></article></div>`
  const headings=[...app.querySelectorAll('.article h2')]
  const chapters=['近邻选择','权重与距离','市场认知','双股检验','指数增强','使用范围']
@@ -384,21 +344,14 @@ function tour(){
  })
  focusChapter(0)
 }
-const homeSigns=[
- '<path d="M9 10 17 17 28 7M18 18l10 9M17 18 7 28"/><circle cx="6" cy="7" r="4"/><circle cx="7" cy="28" r="4"/><circle cx="29" cy="7" r="4"/><circle cx="29" cy="28" r="4"/><circle cx="17.8" cy="17.6" r="6" class="fill"/>',
- '<path d="M4 8v22h28M7 23l7-9 7 4L31 6"/><path d="m7 14 7 6 7-9 10 11" class="alt"/><circle cx="31" cy="6" r="2.6" class="fill"/>',
- '<path d="M10 4H4v26h22v-5M10 4h21v21H10z"/><path d="M15 20v-5m5 5V9m6 11v-8" class="alt"/>',
- '<path d="M4 31h28M7 26v-6m7 6V15m7 11v-9m7 9V12"/><path d="m5 14 8-6 7 3 10-8m-7 0h7v7" class="alt"/>'
-]
 function home(params,id){
  app.innerHTML=`<section class="hero">
   <div class="sky"></div><div class="front"><h1>洞见 · 股票关系研究</h1>
   <div id="lookup"></div>
   <div class="quick"><span>沪深 A 股　${u.stocks.length.toLocaleString('en-US')} 家</span><small>收盘快照　${u.day}</small></div></div></section>
-  <div class="workLinks">${[['stocks','股票池','全市场 · 自选 · 最近浏览'],['network','关系图谱','近邻排名与权重'],['history','双股复盘','自选两只股票对比'],['indices','指数库','公开与自编指数']].map(([url,title,detail],i)=>`<a class="panel" href="${$('#mainNav a[href^="#'+url+'"]').hash}"><svg viewBox="0 0 36 36" aria-hidden="true">${homeSigns[[2,0,1,3][i]]}</svg><span><strong>${title}</strong><small>${detail}</small></span></a>`).join('')}</div>
-  <section id="features" aria-label="研究推荐" aria-roledescription="轮播"></section>`
+  <section id="marketBoard" aria-label="市场概览"><div class="boardLoading">正在读取市场概览…</div></section>`
  bindSearch(true)
- features(id).catch(()=>{if(id===revision)$('#features').innerHTML='<button id="reloadBanner">重新加载市场概览</button>';if($('#reloadBanner'))$('#reloadBanner').onclick=route})
+ features(id).catch(()=>{if(id===revision)$('#marketBoard').innerHTML='<button id="reloadBanner">重新加载市场概览</button>';if($('#reloadBanner'))$('#reloadBanner').onclick=route})
 }
 const stockUrl=(target,code)=>'#'+target+'?'+(views.get(target+code)||'q='+code)
 const studyPage=page=>params=>Studies.mount(app,page,params.toString(),u.stocks,stockUrl)

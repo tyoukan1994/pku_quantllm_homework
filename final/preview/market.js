@@ -7,7 +7,7 @@ const guidance={
  network:'距离越小，两家公司越相似。点选近邻可查看各项贡献。',
  recognition:'比较股价与两项业务的联动，再核对收入和估值证据。',
  review:'比较个股与参照组的区间涨跌幅，判断相对强弱。',
- history:'选择两只股票，对照相同区间的涨跌幅和近邻排名。',
+ history:'自选两只股票，逐月对照模型相似度与实际收益相关性。',
  indices:'查看指数区间表现。自编指数可叠加另一条曲线。',
  allocation:'固定选股信号，比较启用关系调仓前后的收益和风险。',
  tour:'按研究问题查阅计算方法、判断依据和适用范围。'
@@ -167,13 +167,64 @@ async function universe(params,id,target='stocks'){
  switchView('universe',k=>{scope=k;page=0;key='code';down=false;refresh();history.replaceState(null,'','#'+target+'?scope='+scope+(paired?'&for=pair':''))})
  refresh()
 }
-async function pairDesk(params,id,archive){
- const a=idx(params.get('q')),b=idx(params.get('peer'))
- if(params.has('archive')){
-   app.innerHTML=`<div class="line">${lineTitle("双股复盘",guidance.history)}<a href="#history">返回区间对比</a></div><section class="book"><h2>逐月检验样本</h2><p class="smallprint">仅以下六组有 22 个信号月的逐月记录。区间涨跌幅对比可自选沪深股票。</p>
-   ${table(['股票','对照股','信号月','最后兑现日'],archive.map(r=>`<tr class="click" data-archive="${r.a.slice(0,6)}"><td><button>${ref(r.a)}</button></td><td>${ref(r.b)}</td><td>${r.rows.length}</td><td>${r.rows.at(-1).end}</td></tr>`).join(''))}</section>`
-   on('[data-archive]',el=>go('history',{q:el.dataset.archive,monthly:1}));return
+function tickerField(key,i,hint,disabled=false){
+ return `<div class="tickerField"><svg viewBox="0 0 24 24" width="18" height="18" stroke="currentColor" fill="none" stroke-width="1.7" aria-hidden="true"><circle cx="10" cy="10" r="7"/><path d="m15 15 6 6"/></svg>
+ <input type="text" id="${key}" role="combobox" aria-label="${hint}" placeholder="${hint}" aria-controls="${key}List" aria-expanded="false" aria-autocomplete="list" autocomplete="off" spellcheck="false" value="${i>=0?name(i)+'  '+short(i):''}" ${disabled?'disabled':''}>
+ <div id="${key}List" role="listbox" hidden></div></div>`
+}
+function bindTicker(key,choose){
+ const input=$('#'+key),menu=$('#'+key+'List')
+ let matches=[],item=0
+ function close(reset=true){
+   menu.hidden=true;input.setAttribute('aria-expanded','false')
+   input.removeAttribute('aria-activedescendant')
+   if(reset)input.value=input.defaultValue
  }
+ function highlight(n){
+   item=n
+   const options=menu.querySelectorAll('button')
+   options.forEach((el,j)=>el.setAttribute('aria-selected',String(j===item)))
+   if(options[item]){
+     input.setAttribute('aria-activedescendant',options[item].id)
+     const el=options[item]
+     if(el.offsetTop<menu.scrollTop)menu.scrollTop=el.offsetTop
+     if(el.offsetTop+el.offsetHeight>menu.scrollTop+menu.clientHeight)menu.scrollTop=el.offsetTop+el.offsetHeight-menu.clientHeight
+   }else input.removeAttribute('aria-activedescendant')
+ }
+ const select=n=>{const i=matches[n];if(i!=null){close();choose(i)}}
+ input.onfocus=()=>input.select()
+ input.onclick=()=>{if(input.value===input.defaultValue)input.select()}
+ input.onblur=()=>close()
+ input.oninput=()=>{
+   $('#pairWarning').textContent=''
+   const q=input.value.trim().normalize('NFKC').toUpperCase()
+   if(!q)return close(false)
+   matches=[]
+   for(let i=0;i<u.stocks.length;i++){
+     if(stock(i).some(x=>x.normalize('NFKC').toUpperCase().includes(q)))matches.push(i)
+     if(matches.length>=10)break
+   }
+   menu.innerHTML=matches.map((i,k)=>`<button id="${key}-${k}" type="button" role="option" tabindex="-1"><b>${name(i)}</b><small>${short(i)}</small></button>`).join('')||'<span>股票池内没有匹配项</span>'
+   menu.querySelectorAll('button').forEach((el,j)=>{
+     el.onmousedown=e=>e.preventDefault()
+     el.onmousemove=()=>highlight(j)
+     el.onclick=()=>select(j)
+   })
+   menu.hidden=false;input.setAttribute('aria-expanded','true')
+   highlight(0)
+ }
+ input.onkeydown=e=>{
+   if(e.isComposing)return
+   if(e.key==='Escape'){close();input.select();return}
+   if(menu.hidden||!matches.length)return
+   if(e.key==='Enter'){e.preventDefault();select(item)}
+   if(['ArrowDown','ArrowUp'].includes(e.key)){
+     e.preventDefault();highlight((item+(e.key==='ArrowDown'?1:-1)+matches.length)%matches.length)
+   }
+ }
+}
+async function pairDesk(params,id){
+ const a=idx(params.get('q')),b=idx(params.get('peer'))
  const second=b>=0&&b!==a?b:-1
  const full=a>=0&&second>=0
  const peers=a<0?[]:await topTen(a)
@@ -183,85 +234,169 @@ async function pairDesk(params,id,archive){
  const forward=peers.findIndex(row=>row[0]===second),reverse=other.findIndex(row=>row[0]===a)
  const right=forward>=0?peers[forward][1]:reverse>=0?reverse+1:null,left=reverse>=0?other[reverse][1]:forward>=0?forward+1:null
  const row=peers[forward]||other[reverse]
- const record=archive.find(t=>idx(t.a)===a&&idx(t.b)===second||idx(t.b)===a&&idx(t.a)===second)
  const url=new URLSearchParams()
  if(a>=0)url.set('q',short(a))
  if(full)url.set('peer',short(second))
  lastPair=url.toString()
- if(a>=0){views.set('history'+short(a),lastPair);if(currentCompany)views.set('history'+currentCompany,lastPair)}
+ if(a>=0){
+   views.set('history'+short(a),lastPair)
+   if(full)views.set('history'+short(second),'q='+short(second)+'&peer='+short(a))
+ }
  updateNav()
  const max=full?Math.max(1,...[...va,...vb].map(r=>Math.abs(r[0]||0))):1
  const quote=(i,x,c)=>`<div class="barPair"><span>${name(i)}</span><div>${x==null?'':`<i style="${x<0?'right':'left'}:50%;width:${Math.abs(x)*49/max}%;background:var(--i${c})"></i>`}</div><b class="${tone(x)}">${toPct(x)}</b></div>`
- app.innerHTML=`<div class="line">${lineTitle("双股复盘",guidance.history)}<a href="#history?archive=1">逐月检验 · 6 组有记录</a></div>
- <div class="pairTools"><button id="firstStock">${a<0?'选择股票':name(a)+'　'+short(a)}</button><button id="swap" title="交换两只股票" aria-label="交换两只股票" ${full?'':'disabled'}>⇄</button>
- <button id="secondStock" ${a<0?'disabled':''}>${full?name(second)+'　'+short(second):'选择对照股'}</button><div id="lookup"></div></div>
- <div id="pairWarning" role="status"></div><div class="spread comparison"><section>
+ app.innerHTML=`<div class="line">${lineTitle("双股复盘",guidance.history)}<span class="pairRange">2025.01 – 2026.10　·　22 个信号月</span></div>
+ <div class="pairTools">${tickerField('firstStock',a,'输入股票名称或代码')}<button id="swap" title="交换两只股票" aria-label="交换两只股票" ${full?'':'disabled'}>⇄</button>
+ ${tickerField('secondStock',second,'输入对照股',a<0)}
+ ${full?'<a href="#history" class="resetPair">重新选股</a>':'<a href="#stocks?for=pair" class="resetPair">打开股票池</a>'}</div>
+ <div id="pairWarning" role="status"></div>${full?`<div class="pairNav">${tabs([['time','历史检验'],['recent','近期涨跌与排名']],'time','pairtab','复盘视图')}</div>
+ <div id="timeDesk"><p class="boardLoading">正在计算两只股票的月度关系…</p></div>`:''}
+ <div id="recentDesk" class="spread comparison" ${full?'hidden':''}><section>
  ${full?`<div class="row"><h2>累计涨跌幅</h2><small>截至 ${u.day}</small></div>
  ${[5,10,20].map((span,j)=>`<div class="window"><div class="row"><h3>${span} 日</h3><span class="sub">相差 ${toGap(va[j][0],vb[j][0])} 个百分点</span></div>${quote(a,va[j][0],'a')}${quote(second,vb[j][0],'b')}</div>`).join('')}
  <p class="smallprint">差值按第一只减第二只计算。三个窗口相互重叠，不能据此估算收益相关系数。</p>`:
- `<h2>${a<0?'选择第一只股票':'为'+name(a)+'选择对照股'}</h2><p class="smallprint">搜索股票名称或代码，或从${a<0?'自选股':'前十近邻'}中选择。</p>
- ${a<0&&!getList('favorites').length?'<a href="#stocks?for=pair">从股票池选择 →</a>':''}<div class="choices">${(a<0?getList('favorites').map(idx).filter(n=>n>=0):peers.map(r=>r[0])).map((n,j)=>`<button data-peer="${n}">${name(n)}<small>${a<0?short(n):'第 '+(j+1)+' 名'}</small></button>`).join('')}</div>`}
- </section><aside class="readout">${full?`<h2>近邻关系</h2><div class="judgement">${!row?'双方均未进入前十':left<=10&&right<=10?'互为前十':'单向前十'}</div>
+ `<h2>${a<0?'我的自选':name(a)+'的前十近邻'}</h2><p class="smallprint">${a<0?getList('favorites').length?'点击股票开始比较。':'在上方输入股票名称或代码，或到股票池点星号收藏。':'可直接选择近邻，也可在上方搜索任意其他股票。'}</p>
+ <div class="choices">${(a<0?getList('favorites').map(idx).filter(n=>n>=0):peers.map(r=>r[0])).map((n,j)=>`<button data-peer="${n}">${name(n)}<small>${a<0?short(n):'第 '+(j+1)+' 名'}</small></button>`).join('')}</div>`}
+ </section><aside class="readout">${full?`<h2>近邻关系 · ${u.day}</h2><div class="judgement">${!row?'双方均未进入前十':left<=10&&right<=10?'互为前十':'单向前十'}</div>
  <dl><div><dt>${name(a)} → ${name(second)}</dt><dd>${left?'第 '+left+' 名':'前十外'}</dd></div><div><dt>${name(second)} → ${name(a)}</dt><dd>${right?'第 '+right+' 名':'前十外'}</dd></div><div><dt>学习距离</dt><dd>${row?fmt(row[2]/1e7,4):'—'}</dd></div></dl>
- ${row?`<a href="#network?q=${short(forward>=0?a:second)}&peer=${short(forward>=0?second:a)}">查看该配对的距离拆解 →</a>`:'<p>公开快照未提供这对公司的精确距离。</p>'}
- ${record?`<p><a href="#history?q=${record.a.slice(0,6)}&monthly=1">核对 22 个月的方向检验 →</a></p>`:''}`:`<h2>最近浏览</h2><div class="recents">${getList('recent').map(idx).filter(i=>i>=0&&i!==a).slice(0,7).map(n=>`<button data-peer="${n}">${name(n)} <small>${short(n)}</small></button>`).join('')||'<p>还没有其他记录</p>'}</div>`}</aside></div>`
- let first=a<0
- const select=n=>{
+ ${row?`<a href="#network?q=${short(forward>=0?a:second)}&peer=${short(forward>=0?second:a)}">查看该配对的距离拆解 →</a>`:'<p>本期收盘快照只列前十的距离。历史检验可查两股的逐月距离。</p>'}
+`:`<h2>最近浏览</h2><div class="recents">${getList('recent').map(idx).filter(i=>i>=0&&i!==a).slice(0,7).map(n=>`<button data-peer="${n}">${name(n)} <small>${short(n)}</small></button>`).join('')||'<p>还没有其他记录</p>'}</div>`}</aside></div>`
+ const select=(first,n)=>{
    const x=first?n:a,y=first?second:n
-   if(x===y){$('#pairWarning').textContent='请选另一只股票';$('#find').focus();return}
+   if(x===y){$('#pairWarning').textContent='请选两只不同的股票';$(first?'#firstStock':'#secondStock').select();return}
    go('history',{q:short(x),...(y>=0?{peer:short(y)}:{})})
  }
- Studies.lookup($('#lookup'),{stocks:u.stocks,onPick:s=>select(idx(s))})
- const edit=k=>{
-   first=k
-   $('#firstStock').setAttribute('aria-pressed',String(k))
-   $('#secondStock').setAttribute('aria-pressed',String(!k))
-   if($('#find')){$('#find').placeholder=k?'输入第一只股票':'输入对照股';$('#find').focus()}
- }
- $('#lookup').addEventListener('input',()=>$('#pairWarning').textContent='')
- $('#firstStock').onclick=()=>edit(true);$('#secondStock').onclick=()=>edit(false)
- $(first?'#firstStock':'#secondStock').setAttribute('aria-pressed','true')
+ bindTicker('firstStock',n=>select(true,n))
+ bindTicker('secondStock',n=>select(false,n))
  $('#swap').onclick=()=>go('history',{q:short(second),peer:short(a)})
- on('[data-peer]',el=>{first=a<0;select(+el.dataset.peer)})
+ on('[data-peer]',el=>select(a<0,+el.dataset.peer))
+ if(!full){
+   if(!compact())$(a<0?'#firstStock':'#secondStock').focus({preventScroll:true})
+   return
+ }
+ switchView('pairtab',key=>{
+   $('#timeDesk').hidden=key!=='time'
+   $('#recentDesk').hidden=key!=='recent'
+   if(key==='time')renderPlot?.()
+ })
+ async function load(){
+   try{
+     const rows=await Tracks.pair(a,second)
+     if(id===revision)drawTrack(rows,a,second)
+   }catch(e){
+     if(id!==revision)return
+     $('#timeDesk').innerHTML='<p class="boardLoading">月度结果未能载入。 <button id="retryTrack">重新加载</button></p>'
+     $('#retryTrack').onclick=load
+   }
+ }
+ await load()
 }
+
 async function features(id){
- const [all,ds,lib]=await Promise.all([reviewAll(),data('allocation'),data('indices')])
+ const lib=await data('indices')
  if(id!==revision)return
- const returns=all.map(r=>r[0][2][0]).filter(Number.isFinite)
- const diff=ds.map(q=>({label:q.index+(q.basis==='equal'?' 等权':' 市值'),v:(q.paths.both.total-q.paths.signal.total)*1e4}))
- const indices=lib.items.filter(r=>!r.nav)
- const limits=[-10,-5,0,5,10,Infinity]
- const dist=limits.map((n,k)=>returns.filter(x=>x/10000<n&&x/10000>=(limits[k-1]??-Infinity)).length)
- const pos=returns.filter(x=>x>0).length
- const slides=[
-  ['沪深市场 · 20 日','涨跌幅分布',returns.length.toLocaleString('en-US')+' 家有完整结果，其中 '+pos.toLocaleString('en-US')+' 家上涨。','按公司查看','#stocks',dist,['低于−10%','−10~−5%','−5~0%','0~5%','5~10%','≥10%'],String],
-  ['指数库 · 区间对照','公开指数累计收益','7 条公开指数，2025-01-02 至 '+u.day+'。','对比指数','#indices',indices.map(r=>r.total),indices.map(r=>r.name),x=>pct(x,1)],
-  ['指数增强 · 8 组模拟','关系调仓的收益差',diff.filter(t=>t.v>0).length+' 组扣费累计收益改善。市值按流通市值近似，单位为基点。','核对模拟','#allocation',diff.map(t=>t.v),diff.map(t=>t.label),x=>signed(x,1)]
- ]
- const box=$('#features')
- const icons=['M12 4 6 10l6 6','M7 4l6 6-6 6']
- const icon=d=>`<svg width="17" height="17" viewBox="0 0 20 20" stroke="currentColor" fill="none" stroke-width="1.8" aria-hidden="true"><path d="${d}"/></svg>`
- box.innerHTML='<div id="story"></div><div class="reel"><button aria-label="上一张">'+icon(icons[0])+'</button><span></span><button aria-label="下一张">'+icon(icons[1])+'</button><button></button></div>'
- let slide=0,paused=!motion()
- const [back,next,pause]=box.querySelectorAll('button')
- function show(n){
-   slide=(n+slides.length)%slides.length
-   const [cap,title,content,link,path,values,names,format]=slides[slide]
-   const max=Math.max(...values,0),min=Math.min(...values,0),step=696/values.length,unit=112/(max-min||1),y=24+unit*max
-   const svg=values.map((v,j)=>{
-     const x=step*(j+.5),end=y-v*unit
-     return `<rect x="${x-18}" y="${Math.min(y,end)}" width="36" height="${Math.abs(unit*v)}" fill="${slide===0?(j<3?'#138c81':'#cc5552'):v<0?'#258b8a':'#326aba'}"/><text x="${x}" y="${end+(v<0?16:-7)}" font-weight="600">${format(v)}</text><text x="${x}" y="176">${names[j]}</text>`
-   }).join('')
-   $('#story').innerHTML=`<div><small>${cap}</small><h2>${title}</h2><p>${content}</p><a href="${path}">${link} →</a></div><svg viewBox="0 0 696 185" role="img" aria-label="${esc(names.map((v,k)=>v+' '+format(values[k])).join('，'))}" text-anchor="middle"><path d="M0 ${y}H696" stroke="#bdccdb"/>${svg}</svg>`
-   if(motion())$('#story').animate([{opacity:.5,transform:'translateX(6px)'},{opacity:1,transform:'translateX(0)'}],{duration:230})
-   box.querySelector('.reel span').textContent=(slide+1)+' / '+slides.length
+ const board=$('#marketBoard')
+ const chevron=d=>`<svg viewBox="0 0 18 18" width="16" height="16" aria-hidden="true" fill="none" stroke="currentColor" stroke-linejoin="round" stroke-width="1.7"><path d="${d}"/></svg>`
+ const arrow=chevron('M6 3l6 6-6 6')
+ const sets=[['规模与行业',['broad200','star50','gem100','tech100','med60','machine80']],['风格与策略',['quiet100','value80','quality100','momentum80','active100']]]
+ const groups=sets.map(([_,keys])=>keys.map(k=>lib.items.find(v=>v.id===k)))
+ const start=lib.dates[0],end=lib.dates.at(-1)
+ const link=$('#mainNav a[href^="#history"]').hash
+ board.innerHTML=`<div class="breadth">
+  <div class="breadthTools"><h2>个股涨跌</h2>${tabs([['0','5 日'],['1','10 日'],['2','20 日']],'2','period','涨跌周期')}</div>
+  <div id="breadthData" aria-live="polite">正在汇总…</div>
+  <a id="pairEntry" href="${link}"><svg width="42" height="32" viewBox="0 0 42 32" fill="none" stroke-width="2.1" stroke-linejoin="round" aria-hidden="true"><path d="M1 26l9-10 8 6L28 9l6 4 6-9" stroke="#1762bd"/><path d="M1 13l9-7 8 7 10 8 6-6 6 5" stroke="#cb7c29"/></svg><span><strong>双股复盘</strong><small>比较 22 个月的相似度与相关性</small></span>${arrow}</a>
+ </div>
+ <div class="marketSection" aria-label="自编指数轮播" aria-roledescription="轮播">
+  <div class="indexFocus">
+   <div class="boardHead"><h2>自编指数走势</h2>
+   <div class="rollButtons"><button aria-label="上一条指数">${chevron('M12 3 6 9l6 6')}</button><button></button><button aria-label="下一条指数">${arrow}</button></div></div>
+   <div id="indexRead"></div><div id="homeTrend"></div>
+   <div class="indexFoot"><span>累计收益　${start} 至 ${end}</span><a id="goIndex">指数详情 ${arrow}</a></div>
+  </div>
+  <div class="homeList">
+   <div class="boardHead">${tabs(sets.map(([k],j)=>[String(j),k]),'0','category','指数分类')}<a href="#indices">全部指数 ${arrow}</a></div>
+   <div class="indexItem listNames"><span>指数名称</span><span>区间走势</span><span>累计收益</span></div><div id="indexChoices"></div>
+  </div>
+ </div>`
+ let period=2,all
+ function breadth(){
+   if(!all||id!==revision)return
+   const xs=all.map(r=>r[0][period][0]).filter(Number.isFinite)
+   const pos=xs.filter(v=>v>0).length,neg=xs.filter(v=>v<0).length,flat=xs.length-pos-neg
+   const labels=[['上涨',pos,'up'],['平盘',flat,'flat'],['下跌',neg,'down']]
+   $('#breadthData').innerHTML=`<div>${labels.map(([title,n,c])=>`<span class="${c}">${title} <b>${n.toLocaleString('en-US')}</b></span>`).join('')}</div>
+    <div class="breadthLine" aria-hidden="true">${labels.map(([_,n,c])=>n?`<i class="${c}" style="flex:${n}"></i>`:'').join('')}</div>`
+ }
+ switchView('period',v=>{period=+v;breadth()})
+ reviewAll().then(data=>{all=data;breadth()}).catch(()=>{if(id===revision)$('#breadthData').textContent='本期涨跌分布暂不可用'})
+ const box=$('.marketSection'),[prev,pause,next]=board.querySelectorAll('.rollButtons button')
+ const percent=value=>signed(value*100,2)+'%'
+ const curve=(values,x,y)=>values.map((v,j)=>(j?'L':'M')+x(j).toFixed(1)+' '+y(v).toFixed(1)).join('')
+ function spark(r){
+   const lo=Math.min(...r.nav),hi=Math.max(...r.nav)
+   const path=curve(r.nav,j=>j*101/(r.nav.length-1),v=>25-23*(v-lo)/(hi-lo||1))
+   return `<svg aria-hidden="true" viewBox="0 0 101 27" preserveAspectRatio="none" class="${tone(r.total)}"><path d="${path}V27H0Z" fill="currentColor" opacity=".075"/><path d="${path}" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round" vector-effect="non-scaling-stroke"/></svg>`
+ }
+ let family=0,index=0,paused=!motion()
+ function list(){
+   $('#indexChoices').innerHTML=groups[family].map((r,i)=>`<button class="indexItem" data-benchmark="${i}"><span>${esc(r.name)}</span>${spark(r)}<b class="${tone(r.total)}">${percent(r.total)}</b></button>`).join('')
+   on('[data-benchmark]',el=>show(+el.dataset.benchmark))
+ }
+ function chart(){
+   const host=$('#homeTrend'),w=Math.max(265,host.clientWidth),h=w<500?188:220
+   const r=groups[family][index],series=r.nav.map(x=>x-1)
+   const span=Math.max(0,...series)-Math.min(0,...series)
+   const step=[.01,.02,.025,.05,.1,.15,.2,.25,.4,.5,1,2].find(s=>span<=s*4.2)||1
+   const low=Math.floor(Math.min(0,...series)/step),high=Math.ceil(Math.max(0,...series)/step)||1
+   const l=46,right=w-10,top=13,floor=h-26,last=series.length-1
+   const x=i=>l+(right-l)*i/last,y=v=>floor-(floor-top)*(v/step-low)/(high-low)
+   let scale=''
+   for(let t=low;t<=high;t++){
+     scale+=`<path d="M${l} ${y(t*step)}H${right}" stroke="${t===0?'#b6c5d5':'#e4ebf3'}"/><text x="${l-9}" y="${y(t*step)+4}" text-anchor="end">${+(t*step*100).toFixed(1)}%</text>`
+   }
+   const ticks=w<440?[0,Math.round(last/2),last]:[0,19,38,57,76,last]
+   const path=curve(series,x,y)
+   host.innerHTML=`<svg width="${w}" height="${h}" tabindex="0" role="slider" aria-label="${r.name}累计收益" aria-valuemin="1" aria-valuemax="${last+1}">
+    <defs><linearGradient id="washTrend" x2="0" y2="1"><stop stop-color="#498ef3" stop-opacity=".29"/><stop offset="1" stop-color="#a3c8fc" stop-opacity=".04"/></linearGradient></defs>
+    ${scale}${ticks.map((i,j)=>`<text x="${x(i)}" y="${h-5}" text-anchor="${j===ticks.length-1?'end':j===0?'start':'middle'}">${lib.dates[i].slice(0,7).replace('-','.')}</text>`).join('')}
+    <path d="${path}V${floor}H${l}Z" fill="url(#washTrend)"/><path d="${path}" fill="none" stroke="#1a63bf" stroke-width="2.15" stroke-linejoin="round"/><g id="homePin"></g></svg>`
+   const svg=host.firstElementChild
+   let fixed=last
+   function read(k){
+     $('#indexRead').innerHTML=`<b>${esc(r.name)}</b><strong class="${tone(series[k])}">${percent(series[k])}</strong><time>${lib.dates[k]}</time>`
+     $('#homePin').innerHTML=`${k===last?'':`<path d="M${x(k)} ${top}V${floor}" stroke="#6895c4" stroke-dasharray="3 3"/>`}<circle cx="${x(k)}" cy="${y(series[k])}" r="7.5" fill="#1567c526"/><circle cx="${x(k)}" cy="${y(series[k])}" r="4.5" stroke="white" stroke-width="1.8" fill="#125cb4"/>`
+     svg.setAttribute('aria-valuenow',k+1)
+     svg.setAttribute('aria-valuetext',lib.dates[k]+' '+percent(series[k]))
+   }
+   const at=e=>Math.max(0,Math.min(last,Math.round((e.clientX-svg.getBoundingClientRect().left-l)*last/(right-l))))
+   svg.onpointermove=e=>{if(e.pointerType==='mouse')read(at(e))}
+   svg.onpointerleave=()=>read(fixed)
+   svg.onclick=e=>read(fixed=at(e))
+   svg.onkeydown=e=>{
+     const k={ArrowRight:fixed+1,ArrowLeft:fixed-1,Home:0,End:last}[e.key]
+     if(k!==undefined){e.preventDefault();read(fixed=Math.max(0,Math.min(last,k)))}
+   }
+   read(last)
+   $('#goIndex').href='#indices?key='+r.id
+ }
+ function show(k){
+   const n=groups[family].length
+   index=(k+n)%n
+   board.querySelectorAll('[data-benchmark]').forEach((el,j)=>el.setAttribute('aria-pressed',String(index===j)))
+   chart()
+   if(motion())$('#homeTrend').animate([{opacity:.35,transform:'translateX(5px)'},{opacity:1,transform:'none'}],{duration:225})
  }
  function toggle(){
    pause.setAttribute('aria-label',paused?'开始轮播':'暂停轮播')
-   pause.innerHTML=icon(paused?'M6 4l9 6-9 6Z':'M7 4v12M13 4v12')
+   pause.innerHTML=chevron(paused?'M6 4l8 5-8 5Z':'M6 4v10M12 4v10')
  }
- back.onclick=()=>show(slide-1);next.onclick=()=>show(slide+1)
+ prev.onclick=()=>show(index-1);next.onclick=()=>show(index+1)
  pause.onclick=()=>{paused=!paused;toggle();if(!paused)pause.blur()}
- show(0);toggle()
- bannerTimer=setInterval(()=>{if(!paused&&!document.hidden&&!box.matches(':focus-within')&&(!matchMedia('(hover:hover)').matches||!box.matches(':hover'))&&id===revision)show(slide+1)},9000)
+ switchView('category',key=>{family=+key;list();show(0)})
+ renderPlot=chart
+ list();show(0);toggle()
+ bannerTimer=setInterval(()=>{
+   if(!paused&&!document.hidden&&!box.matches(':focus-within')&&(!matchMedia('(hover:hover)').matches||!box.matches(':hover'))&&id===revision)show(index+1)
+ },10000)
 }

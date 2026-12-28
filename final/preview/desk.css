@@ -1,0 +1,187 @@
+/* The home spread shares one grid, from the breadth line to the index list. */
+body:has(main[data-view=home]){background:white}
+main[data-view=home] .hero{padding:38px 0 40px;min-height:clamp(254px,20vw,340px)}
+#marketBoard{padding:0 0 12px;--rule:#d8e2ee;--muted:#63758c;font-variant-numeric:tabular-nums}
+#marketBoard h2{font-size:19px;font-weight:620;letter-spacing:.02em;white-space:nowrap;margin:0;color:#132a44}
+.boardLoading{color:var(--sub);text-align:center;padding:60px 0}
+#marketBoard a,#savePair{display:inline-flex;gap:5px;align-items:center;white-space:nowrap;font-size:13px}
+#marketBoard a:hover{text-decoration:none;color:#07468c}
+#marketBoard a svg:last-child{transition:transform .15s}
+#marketBoard a:hover svg:last-child{transform:translateX(3px)}
+.breadth,.breadthTools,.boardHead,.rollButtons,#indexRead,.indexFoot,.trackTitle,.trackTitle>div:first-child,#trackLegend{display:flex;align-items:center}
+.breadth{gap:clamp(24px,4vw,80px);padding:21px 0 22px;border-bottom:1px solid var(--rule)}
+.breadthTools{gap:22px}
+#breadthData{flex:1;color:var(--muted);font-size:13px;min-width:0}
+#breadthData>div{display:flex;align-items:center;justify-content:space-between;gap:3px}
+#breadthData b{font:600 17px/1.4 Arial;margin-left:4px}
+#breadthData .flat{color:#697d93}
+.breadthLine{margin:5px 0 2px;transform:skewX(-24deg);overflow:hidden}
+.breadthLine i{height:5px;background:currentColor;min-width:3px}
+#marketBoard #pairEntry{padding:1px 0 1px clamp(24px,3vw,52px);gap:16px;border-left:1px solid var(--rule);color:var(--ink)}
+#pairEntry span{display:grid;gap:3px}
+#pairEntry strong{font-size:16px;letter-spacing:.02em;font-weight:620}
+#pairEntry small{font-size:12px;color:var(--muted)}
+#pairEntry svg:last-child{color:#436996;margin-left:8px}
+#marketBoard #pairEntry:hover strong{color:var(--b)}
+.marketSection{display:grid;grid-template-columns:minmax(0,1.68fr) minmax(352px,1fr);padding-top:24px;--space:clamp(22px,2.8vw,46px)}
+.indexFocus{padding-right:var(--space);min-width:0}
+.homeList{padding-left:var(--space);border-left:1px solid var(--rule);min-width:0}
+.boardHead,.indexFoot,.trackTitle{justify-content:space-between;gap:15px}
+.boardHead{min-height:36px}
+.rollButtons button{display:grid;place-items:center;border:0;padding:0;width:30px;height:30px;color:#476789;background:transparent}
+.rollButtons button:hover{background:#eef4fb;color:var(--b)}
+#indexRead{gap:15px;margin:17px 0 11px;min-height:32px}
+#indexRead b{font-size:16px;font-weight:560}
+#indexRead strong{font:600 25px/1.2 Arial;letter-spacing:-.02em}
+#indexRead time,#trackLegend time,.pairRange{font:13px Arial,sans-serif;color:#60738b}
+#indexRead time{margin-left:auto}
+#homeTrend svg,#trend svg{display:block;cursor:crosshair;font:12px Arial,sans-serif;fill:#60748d;overflow:visible;touch-action:pan-y}
+.indexFoot{color:var(--muted);font-size:12px;margin-top:16px}
+.homeList .tabs,.pairNav .tabs,#timeDesk .shelf .tabs{gap:clamp(16px,1.5vw,28px);border-radius:0;align-items:stretch;background:transparent}
+#marketBoard .homeList .tabs button,.pairNav .tabs button,#timeDesk .shelf .tabs button{color:var(--sub);background:none;border:0;border-radius:0;box-shadow:none;font-size:16px;padding:0 0 9px;margin:0;line-height:26px;height:auto}
+#marketBoard .homeList .tabs button.on,.pairNav .tabs button.on,#timeDesk .shelf .tabs button.on{color:var(--b);font-weight:630;box-shadow:inset 0 -2px currentColor}
+#marketBoard .homeList .tabs button:hover,.pairNav .tabs button:hover,#timeDesk .shelf .tabs button:hover{color:var(--b)}
+.homeList .boardHead{align-items:baseline;border-bottom:1px solid var(--rule)}
+.indexItem{display:grid;grid-template-columns:1.25fr 1fr 1fr;text-align:left;gap:10px;align-items:center;white-space:nowrap}
+.indexItem>:last-child{text-align:right}
+.indexItem>:nth-child(2){text-align:center}
+.listNames{color:var(--muted);font-size:12px;height:39px;padding:0 12px}
+#marketBoard button.indexItem{width:100%;height:46px;border:none;border-radius:0;border-top:1px solid #eaf0f6;background:white;font-size:14px;font-weight:500;color:#19324d;padding:0 12px}
+#marketBoard button.indexItem:hover{background:#f5f8fc;color:#1657a5}
+#marketBoard button.indexItem[aria-pressed=true]{background:#edf5ff;box-shadow:inset 3px 0 var(--b);color:#114f9b;font-weight:610}
+.indexItem b{font:600 15px Arial}
+.indexItem svg{width:100%;height:26px}
+/* Pair explorer */
+main[data-view=history] [hidden]{display:none!important}
+.pairTools{border:0;padding:13px 0 17px}
+.pairTools #lookup .find{width:300px}
+.pairNav{border-bottom:1px solid #c7d4e4}
+.pairNav .tabs{display:flex;gap:26px}
+.pairNav .tabs button{padding:6px 0 11px}
+.trackLayout{display:grid;grid-template-columns:minmax(0,1fr) minmax(310px,29%);margin:21px 0 24px;scroll-margin-top:80px}
+.trackMain{padding-right:var(--rail);min-width:0}
+.trackLayout aside{border-left:1px solid var(--line);padding-left:var(--rail);min-width:0}
+.trackTitle>div:first-child{gap:15px}
+.trackTitle span,#trackHint,.trackLayout #monthRead p{color:var(--sub);font-size:13px}
+.trackLayout dl{margin:8px 0}
+.trackLayout .readout dl>div{padding:11px 0}
+#trackLegend{gap:24px;min-height:48px;color:#425877;font-size:13px}
+#trackLegend span{display:inline-flex;align-items:center;gap:7px}
+#trackLegend span:before{content:'';height:3px;width:19px;background:var(--key);border-radius:2px}
+#trackLegend b{min-width:54px;color:var(--key);font:600 17px Arial}
+#trackLegend time{margin-left:auto}
+#trackHint{margin:11px 0 0}
+#timeDesk .shelf{margin:0;padding:10px 0 0;min-height:48px}
+#timeDesk .shelf .tabs{align-self:flex-end}
+#timeDesk .shelf .tabs button{font-size:15px;padding-bottom:11px}
+#savePair{padding:4px 9px;margin-bottom:9px;color:#254972}
+#timeDesk .tablewrap{overflow:auto}
+#months th,#months td{padding:11px 10px;white-space:nowrap}
+#months .selected td{background:#edf5ff;color:var(--b)}
+#timeDesk #method{margin:18px 0;max-width:920px;line-height:1.9}
+#method p{margin:12px 0}
+#timeDesk #summary{margin-top:12px}
+@media(max-width:1050px){
+ .breadth{gap:20px}
+ .breadthTools{gap:13px}
+ #marketBoard #pairEntry{padding-left:20px;gap:10px}
+ #pairEntry svg:first-child{display:none}
+ .trackLayout{grid-template-columns:minmax(0,1fr) 294px}
+ .trackTitle>div:first-child>span{display:none}
+ #trackLegend{gap:10px}
+ #trackLegend time{display:none}
+ .marketSection{grid-template-columns:minmax(0,1fr) 332px}
+ #marketBoard .homeList .tabs button{font-size:14px}
+}
+@media(max-width:870px){
+ .marketSection,.trackLayout{grid-template-columns:minmax(0,1fr)}
+ .indexFocus,.trackMain{padding-right:0}
+ .homeList,.trackLayout aside{margin-top:20px;padding:18px 0 0;border-top:1px solid var(--rule,var(--line));border-left:none}
+ .indexItem svg{max-width:135px;justify-self:center}
+ .pairTools #lookup .find{width:100%}
+ .trackLayout dl{display:grid;grid-template-columns:1fr 1fr;column-gap:25px}
+ #trackLegend time{display:inline}
+ #pairEntry small{display:none}
+ #pairEntry svg:last-child{margin-left:0}
+ .pairRange{display:none}
+}
+@media(max-width:700px){
+ main[data-view=home] .hero{min-height:223px;padding:28px 0}
+ .breadth{display:grid;grid-template-columns:1fr auto;gap:12px 6px;padding:17px 0}
+ #breadthData{grid-column:1/-1;grid-row:2}
+ #marketBoard #pairEntry{border:0;padding:0;gap:2px;color:var(--b)}
+ #pairEntry strong{font-size:14px}
+ #marketBoard h2{font-size:17px}
+ .breadthTools{gap:10px}
+ #marketBoard .breadthTools .tabs button{min-width:0;padding:4px 9px;font-size:12px}
+ .marketSection{padding-top:15px}
+ #indexRead{margin:8px 0;gap:9px}
+ #indexRead strong{font-size:21px}
+ #indexRead time{font-size:12px}
+ #indexRead b{font-size:14px}
+ .indexFoot{margin-top:10px;font-size:11px;gap:4px}
+ .trackLayout{margin-top:14px}
+ .trackLayout dl{grid-template-columns:1fr}
+ .trackLayout .readout dl>div{padding-block:7px}
+ #trackLegend{font-size:12px;justify-content:space-between;gap:3px}
+ #trackLegend span{gap:4px}
+ #trackLegend b{min-width:0;font-size:14px}
+ #trackLegend span:before{width:12px}
+ #trackLegend time{display:none}
+ .trackTitle .tabs button{font-size:12px;padding-inline:9px}
+ #timeDesk .shelf{gap:8px;flex-wrap:nowrap}
+ #timeDesk .shelf .tabs{gap:12px}
+ #timeDesk .shelf .tabs button{font-size:13px}
+ #savePair{font-size:12px;padding:3px 5px}
+ .pairTools button{font-size:13px}
+ .pairNav .tabs button{font-size:15px}
+ #months td:first-child,#months th:first-child{position:sticky;left:0;background:#f4f8fc;z-index:1}
+ #months td:first-child{background:#fff}
+ #months .selected td:first-child{background:#edf5ff}
+}
+@media(max-width:390px){
+ #savePair svg{display:none}
+ #marketBoard .breadthTools .tabs button{padding:4px 6px}
+ .trackTitle .tabs button{padding:4px 6px}
+ .trackTitle{gap:6px}
+ #timeDesk .shelf .tabs{gap:8px}
+ #trackLegend b{font-size:13px}
+ #trackLegend span:before{width:8px}
+}
+#app[data-view=history] .pairTools{display:grid;grid-template-columns:minmax(0,268px) auto minmax(0,268px) 1fr;gap:12px}
+.tickerField{display:flex;align-items:center;gap:9px;border:1px solid #bccde0;border-radius:4px;padding-inline:13px;position:relative;height:40px;min-width:0;color:#66809d}
+.tickerField:focus-within{border-color:#407abe;box-shadow:0 0 0 2px #165fac12}
+.tickerField:has(:disabled){background:#f6f8fa}
+.tickerField input,.tickerField input:focus-visible{border:none;outline:none;box-shadow:none;padding:0;margin:0;background:none;font-size:14px;width:0;flex:1;min-width:0;height:36px;border-radius:0;color:var(--ink);font-weight:550}
+.tickerField input::placeholder{font-weight:400;color:#6a7e98}
+.tickerField [role=listbox]{position:absolute;top:calc(100% + 5px);left:0;z-index:9;min-width:100%;width:max-content;background:white;border:1px solid var(--line);padding-block:4px;box-shadow:0 7px 20px #233b5a20;border-radius:4px;max-height:min(320px,45vh);overflow:auto}
+.tickerField:last-of-type [role=listbox]{left:auto;right:0}
+.tickerField [role=listbox] button,.tickerField [role=listbox]>span{display:flex;align-items:center;gap:12px;justify-content:space-between;width:100%;border:0;text-align:left;white-space:nowrap;padding:10px 14px;border-radius:0;font-size:14px}
+.tickerField [role=listbox] button[aria-selected=true]{background:#edf5ff;color:var(--b)}
+.tickerField [role=listbox] small{font-size:13px;font-weight:400;color:var(--sub)}
+.tickerField [role=listbox] b{font-weight:550}
+.resetPair{justify-self:end;white-space:nowrap;font-size:13px}
+.trackTitle h2{white-space:nowrap}
+#app .pairNav .tabs button,#app .homeList .tabs button{flex:0 0 auto;min-width:0;width:auto;border:0;background:transparent}
+#app .pairNav .tabs,#app .homeList .tabs,#app .breadth .tabs,#app .trackTitle .tabs{width:auto}
+#app .pairNav .tabs button.on,#app .homeList .tabs button.on{box-shadow:inset 0 -2px currentColor;color:var(--b)}
+@media(max-width:740px){
+ #app[data-view=history] .pairTools{grid-template-columns:1fr 30px 1fr;gap:6px}
+ .resetPair{display:none}
+ .tickerField{padding-inline:8px;gap:5px}
+ .tickerField svg{display:none}
+ .tickerField input,.tickerField input:focus-visible{font-size:13px}
+ #app .pairTools #swap{padding:0}
+ #app .trackTitle .tabs button{min-width:0;flex:none}
+ #app .breadth .tabs button{min-width:0;flex:none}
+ #app .homeList .tabs{gap:18px}
+ #app #timeDesk .shelf .tabs{width:auto;gap:14px}
+ #app #timeDesk .shelf .tabs button{min-width:0;flex:none;font-size:13px}
+}
+@media(max-width:360px){
+ #app #timeDesk .shelf .tabs{gap:8px}
+ #app .homeList .tabs{gap:12px}
+}
+
+#app .pairNav .tabs button,#app .homeList .tabs button{border-radius:0}
+#app .pairNav .tabs button:before,#app .homeList .tabs button:before{display:none}
