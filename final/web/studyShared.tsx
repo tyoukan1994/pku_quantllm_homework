@@ -1,6 +1,5 @@
 import type {ReactNode} from 'react'
 import {useDesk} from './context'
-import {Icon} from './ui'
 
 export const last='2026-12-11', first='2026-09-10'
 export const codeOf=(s:string)=>s+(s.startsWith('6')?'.SH':'.SZ')
@@ -8,12 +7,8 @@ export const known=(x:number|undefined|null):x is number=>typeof x==='number'&&N
 export const val=(x:number|undefined|null,d=2)=>known(x)?(x>0?'+':'')+x.toFixed(d):'—'
 export const ratio=(x:number|undefined)=>known(x)&&x>0?(100*x).toFixed(1)+'%':'未单列'
 export function StudyTitle({caption,children}:{caption:string;children?:ReactNode}){
-  const {a,watch,toggle,boot}=useDesk()
-  const active=watch.includes(a)
   return <div className="dsTitle">
-    <div><div className="dsName"><h1>{boot.names[a]}</h1><span>{a}</span>
-      <button title={active?'移出自选':'加入自选'} aria-label={active?'移出自选':'加入自选'} aria-pressed={active} onClick={()=>toggle(a)}><Icon name="star" fill={active} size={18}/></button></div>
-      <p>{caption}</p></div>
+    <p>{caption}</p>
     <div className="dsActions">{children}</div>
   </div>
 }

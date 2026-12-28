@@ -73,7 +73,7 @@ function Changes({r,d,groups}:{r:Row;d:Data;groups:string[]}){
   const to=groups[Number((nums[1]??0)>0)]
   const switched=turn(r,field)
   return <section className="dsPanel dsChange">
-    <div className="dsRow"><h2>股价跟哪项业务走得更近？</h2>
+    <div className="dsRow"><h2>业务联动差</h2>
       <Tabs label="联动差口径" options={source} value={field} onChange={key=>update({line:key})}/></div>
     <div className="dsOutcome"><strong>{result}</strong><span>{switched?'从'+groups[Number((nums[0]??0)>0)]+'转向'+to+(result==='未延续'?'，复核期未保持优势。':result==='切换延续'?'，复核期仍领先至少 0.10。':'，还需后续数据验证。'):
       result==='样本不足'?'前两期有效交易日不足。':'前两期未出现方向相反且幅度均达到 0.10 的联动差。'}</span></div>
@@ -88,13 +88,13 @@ function Changes({r,d,groups}:{r:Row;d:Data;groups:string[]}){
 }
 function Forward({r,d,groups,early}:{r:Row;d:Data;groups:string[];early:boolean}){
   const p=r.pred,err=d.err
-  return <aside className="dsPanel dsForward"><h2>下一段 60 日</h2>
+  return <aside className="dsPanel dsForward"><h2>未来 60 日推演</h2>
     {known(p)?<>
       <div className="dsStat"><strong>{val(p,3)}</strong><b>{Math.abs(p)>err?'偏向'+groups[Number(p>0)]:'方向未明'}</b></div>
       <p>预计联动差 · 历史误差带 {val(p-err,3)} 至 {val(p+err,3)}</p>
       <div className="dsRange"><i style={{left:(50+(p-err)*40)+'%',width:(err*80)+'%'}}/><b style={{left:(50+p*40)+'%'}}/></div>
       {known(r.prev)&&<p>上期预计 {val(r.prev,3)}，实际 {val(r.stats[2].g,3)}。</p>}
-      <details><summary>如何推演</summary><p>最近两段调整后联动差的均值 × {d.coef[1].toFixed(4)} {val(d.coef[0],4)}。仅使用当时已结束的历史窗口。误差带取历史绝对误差的第 80 百分位，无法代表个股的确定概率。切换左图口径不会改变本项。</p></details>
+      <details><summary>如何推演</summary><p>最近两段调整后联动差的均值 × {d.coef[1].toFixed(4)} {val(d.coef[0],4)}。仅使用当时已结束的历史窗口。误差带取历史绝对误差的第 80 百分位，无法代表个股的确定概率。切换联动差口径不会改变本项。</p></details>
     </>:<p>缺少可用于推演的完整观察窗口。</p>}
     <div className="dsQuality"><h3>{track(r,d)?'已纳入参照跟踪':'业务覆盖'}</h3><p>{early?'沿用 3 月 19 日确定的业务组。复核期尚未结束。':quality(r.fact)}</p></div>
     <p>联动变化不能单独证明市场改变了估值依据。</p>
@@ -104,7 +104,7 @@ function Evidence({d,s,r,groups}:{d:Data;s:string;r:Row;groups:string[]}){
   const {params,update}=useStudyOptions()
   const options=[['facts','收入与研报'],['check','稳健性'],['members','参照成员']] as const
   const tab=options.find(([k])=>k===params.get('tab'))?.[0]??'facts'
-  return <section className="dsPanel">
+  return <section className="dsPanel evidence">
     <div className="dsRow"><h2>核对依据</h2><Tabs label="认知证据" options={options} value={tab} onChange={v=>update({tab:v})}/></div>
     {tab==='members'?<><p>定组日按已披露收入选取占比至少两成的参照公司。剔除本公司和两组重叠成员。点击公司查看关系图谱。</p>
       {r.keys.map((key,i)=>{
@@ -120,12 +120,12 @@ function Evidence({d,s,r,groups}:{d:Data;s:string;r:Row;groups:string[]}){
         <div className="dsProof">
           <div><h3>收入分项</h3>
             <div className="dsScroll"><table><thead><tr><th>报告期</th>{groups.map((g,i)=><th key={g}>{g}<small>{i<r.src?'分项选入':'标题选入'}</small></th>)}</tr></thead>
-            <tbody>{[...r.file0.slice(0,1),...r.file].map(([period,knownDay,x,y],i)=><tr key={i}><td>{period}<small>{knownDay} 可见</small></td><td>{ratio(x)}</td><td>{ratio(y)}</td></tr>)}</tbody></table></div>
+            <tbody>{[...r.file0.slice(0,1),...r.file].sort((a,b)=>b[0].localeCompare(a[0])).map(([period,knownDay,x,y],i)=><tr key={i}><td>{period}<small>{knownDay} 可见</small></td><td>{ratio(x)}</td><td>{ratio(y)}</td></tr>)}</tbody></table></div>
             <p>按可单独识别的分项统计。未单列的业务可能计入其他产品。</p></div>
           <div><h3>研报标题中的提及机构数</h3>
-            <div className="dsScroll"><table><thead><tr><th>阶段</th>{groups.map(g=><th key={g}>{g}</th>)}<th>总覆盖</th></tr></thead>
+            {![r.prior,...r.text].some(x=>x[0][3])?<p>这些观察期均无可核对的研报标题，无法判断机构关注度。</p>:<><div className="dsScroll"><table><thead><tr><th>阶段</th>{groups.map(g=><th key={g}>{g}</th>)}<th>总覆盖</th></tr></thead>
             <tbody>{[r.prior,...r.text].map((x,i)=><tr key={i}><td>{i?periods[i-1]:'定组前一年'}</td>{x.map((v,k)=><td key={k}>{v[3]?v[2]:'—'}</td>)}<td>{x[0][3]||'未覆盖'}</td></tr>)}</tbody></table></div>
-            <p>每期按机构去重。未覆盖表示缺少可核对材料。</p></div>
+            <p>每期按机构去重。未覆盖表示缺少可核对材料。</p></>}</div>
         </div>
         {r.events&&<details><summary>复核期同行业绩预告 · {r.events.length} 个观察日</summary>
           {!!r.events.length&&<div className="dsScroll"><table><thead><tr><th>日期</th><th>业务</th><th>预告同比</th><th>本公司两日反应</th></tr></thead><tbody>{r.events.map(([dt,k,move,rx])=><tr key={dt}><td>{dt}</td><td>{groups[Number(k>0)]}</td><td>{move>0?'改善':'恶化'}</td><td>{val(rx)}%</td></tr>)}</tbody></table></div>}
@@ -161,8 +161,7 @@ function Report({d,early}:{d:Data;early:boolean}){
       <Evidence r={r} d={d} s={s} groups={groups}/></>:
       <section className="dsPanel dsEmpty"><h2>{boot.names[a]}未进入双业务复核样本</h2>
         <p>{why?['','可见的收入分项和研报标题未提供两个合格主题。','剔除自身和重叠成员后，至少一组不足六家。','缺少至少十家独立行业对照。'][why[0]]:'定组时未进入可比范围。'}{why&&why[1]?.length?'候选业务为'+why[1].map(x=>d.names[x]).join('、')+'。':''}</p>
-        <div className="dsActions"><button className="outline" onClick={()=>go('network')}>查看关系图谱</button>
-        <button className="outline" onClick={()=>setA('002403.SZ')}>查看爱仕达示例</button></div></section>}
+        </section>}
     <Findings d={d} s={s}/>
     <details className="dsPanel"><summary>样本与检验方法</summary>
       <p>按定组日可见的收入选两项占比不低于 5% 的业务，不足时以过去一年至少两家机构提及的研报主题补足。各期 60 个交易日，前两期联动差方向相反且绝对值均达到 0.10 记为切换，第三期保持新方向且达到同一门槛记为延续。</p>

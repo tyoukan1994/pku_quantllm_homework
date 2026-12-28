@@ -1,5 +1,6 @@
 import {Lookup} from './lookup'
 export {lookup,closeLookup} from './lookup'
+import {Icon} from './ui'
 import {useState} from 'react'
 import {createRoot,type Root} from 'react-dom/client'
 import {Desk} from './context'
@@ -21,7 +22,7 @@ function Page({page,query,stocks,stockUrl}:Props){
   const params=new URLSearchParams(query)
   const names:Record<string,string>=Object.fromEntries(stocks)
   names['688798.SH']='688798'
-  const code=params.get('q')||'002403'
+  const code=params.get('q')||''
   const i=stocks.findIndex(([s])=>s.startsWith(code)&&code.length===6)
   const a=stocks[i]?.[0]||(code==='688798'?'688798.SH':'')
   const [watch,setWatch]=useState(loadWatch)
@@ -48,14 +49,15 @@ function Page({page,query,stocks,stockUrl}:Props){
   return <Desk.Provider value={{a,boot:{names,dates:[first,last]},date,watch,toggle,sub:query,setSub,
     setDate:day=>{params.set('stage',day===first?'early':'final');setSub(params.toString())},setA,
     go:()=>{location.hash=url('network',a)},choose:(_,s)=>{if(names[s]&&s!=='688798.SH')location.hash=url('network',s)}}}>
-    <div className="line"><div className="tools"><h1>{page==='recognition'?'市场认知':'收盘复盘'}</h1>
-      {hasGraph&&<><a href={url('network',a)}>关系图谱</a><a href={url(page==='recognition'?'review':'recognition',a)}>{page==='recognition'?'收盘复盘':'市场认知'}</a></>}</div>
+    <div className="line"><div className="caption"><h1>{page==='recognition'?'市场认知':'收盘复盘'}
+      {a&&<span className="identity">{names[a]} <span className="ticker">{a}</span>
+      <button aria-pressed={watch.includes(a)} title={watch.includes(a)?'移出自选':'加入自选'} aria-label={watch.includes(a)?'移出自选':'加入自选'} onClick={()=>toggle(a)}><Icon name="star" fill={watch.includes(a)} size={17}/></button></span>}</h1><p>{page==='review'?'比较个股与参照组的区间涨跌幅，判断相对强弱。':params.get('panel')==='weights'?'比较同一机构给各项业务的估值占比，区分业务自身和其他分部的影响。':params.get('panel')==='operating'?'比较不同机构对同一业务的收入占比预测。收入占比不等于估值权重。':'比较股价与两项业务的联动，再核对收入和估值证据。'}</p></div>
       <div className="tools">
         {watch.length>0&&<select aria-label="我的自选" value="" onChange={e=>setA(e.target.value)}><option value="" disabled>我的自选 · {watch.length}</option>{watch.filter(s=>names[s]).map(s=><option key={s} value={s}>{names[s]}</option>)}</select>}
         <Lookup key={a} stocks={stocks} onPick={setA}/>
       </div>
     </div>
-    {!a||(!hasGraph&&page!=='recognition')?<div className="state">本期没有该公司的记录。<a href={url(page,'002403')}>查看爱仕达</a></div>:
+    {!a||(!hasGraph&&page!=='recognition')?<div className="state">本期没有该公司的记录。<a href={'#'+page}>重新选择股票</a></div>:
        page==='recognition'?<Recognition/>:<CloseReview i={i} stocks={stocks}/>}
   </Desk.Provider>
 }

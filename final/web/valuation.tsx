@@ -32,8 +32,8 @@ function Weights({entries,part}:{entries:Record<string,Item[]>,part:string}){
       <select aria-label="业务分部" value={part} onChange={e=>update({part:e.target.value})}>{Object.keys(entries).map(k=><option key={k}>{k}</option>)}</select></div>
       <div className="dsScroll"><table><thead><tr><th>可见月份</th><th>机构</th><th>预测年</th><th>估值权重</th><th>变化（百分点）</th><th>依据</th><th>可比性</th></tr></thead>
       <tbody>{rows.map((t,i)=><tr key={i}><td>{t.month}</td><td>机构 {t.firm}</td><td>{t.fy||'—'}</td>
-        <td>{t.pct==null?'—':t.pct.toFixed(2)+'%'}</td><td>{val(t.delta,3)}</td><td>{t.kind}</td><td>{t.status}</td></tr>)}</tbody></table></div>
-      {r?<div className="note"><b>{r.month} · 机构 {r.firm} · {part} {val(r.delta,3)} 个百分点</b>
+        <td className="shareCell">{t.pct==null?'—':<><i style={{width:Math.min(100,Math.max(0,t.pct))+'%'}}/>{t.pct.toFixed(2)+'%'}</>}</td><td>{val(t.delta,3)}</td><td>{t.kind}</td><td>{t.status}</td></tr>)}</tbody></table></div>
+      {r?<div className="changeNote"><b>{r.month} · 机构 {r.firm} · {part} {val(r.delta,3)} 个百分点</b>
         <p>该业务自身估值变化贡献 {val(r.own,3)} 个百分点，其余项目变化贡献 {val(r.other,3)} 个百分点。{r.kind==='参数反算'?'该项由估值参数反算，未计入严格可比样本。':'两项按未舍入数相加。'}</p></div>:
         <p>缺少同一家机构连续两次可比的估值，暂不判断升降。</p>}
       {alt&&<p>待核记录按目标价计算为 {val(alt[0],3)} 个百分点，按分项合计计算为 {val(alt[1],3)} 个百分点。分母未核清，排除这次调整。</p>}
@@ -49,7 +49,7 @@ export function Valuation({early,operating}:{early:boolean,operating:boolean}){
   if(!data)return <Status text="正在读取研究结果…" error={error} retry={retry}/>
   const s=a.slice(0,6), year=params.get('year')==='2025'?'2025':'2026'
   const {summary:z,cases}=data.years[year],entries=cases[s],income=data.operating[s]
-  const codes=Object.keys(operating?data.operating:cases).sort((a,b)=>Number(b==='000338')-Number(a==='000338'))
+  const codes=Object.keys(operating?data.operating:cases).sort()
   const asked=params.get('part')||'', keys=Object.keys(entries||{})
   const part=keys.includes(asked)?asked:keys.includes(priority[s])?priority[s]:keys[0]
   const op=Object.values(data.operating).flat()
@@ -57,16 +57,18 @@ export function Valuation({early,operating}:{early:boolean,operating:boolean}){
     <StudyTitle caption={(operating?'跨机构收入预测':'估值权重变化')+'　·　截至 '+(early?first:last)}>
       <StudyTabs/><button className="outline" onClick={()=>setDate(early?last:first)}>{early?'查看复核结果':'回看 9 月初筛'}</button>
     </StudyTitle>
+    <div className="coverage">
     <section className="dsPanel researchScope">
-      <div className="dsRow"><h2>{operating?'同一业务的收入占比预测':'跨机构估值权重'}</h2>
+      <div className="dsRow"><h2>有记录的公司 <small>{codes.length} 家</small></h2>
       {!operating&&<Tabs label="可见年份" value={year} options={[['2025','2025 年'],['2026','2026 年']]} onChange={v=>update({year:v,part:''})}/>}</div>
-      <div className="dsTags">{codes.map(c=><button key={c} aria-pressed={s===c} className={s===c?'primary':'outline'} onClick={()=>setA(codeOf(c))}>{boot.names[codeOf(c)]||c}</button>)}</div>
+      <div className="dsTags">{codes.map(c=><button key={c} aria-pressed={s===c} className={s===c?'primary':'outline'} aria-label={boot.names[codeOf(c)]||c} onClick={()=>setA(codeOf(c))}>{boot.names[codeOf(c)]||c}<small>{c}</small></button>)}</div>
+    </section><div className="researchData">
       {operating?<p>两份预测相隔不超过 60 天，业务和预测年一致。共 {op.length} 项对照，其中 {op.filter(x=>x.matched).length} 项核对了历史基数。收入占比不能替代估值权重。</p>:
       <p>{year} 年样本共 {z.full} 份完整估值表。同一机构前后可比 {z.revisions} 组，共 {z.moves} 项业务对照。{z.changed} 组至少有一项变动达到 0.5 个百分点。60 天内跨机构严格可比 {z.passed} 组。{!z.passed&&'现有证据不足以判断多家机构同步上调。'}</p>}
-    </section>
     {operating?income?<section className="dsPanel"><h2>两家机构的预测差异</h2><div className="dsScroll"><table><thead><tr><th>业务</th><th>预测年</th><th>间隔</th><th>占比绝对差（百分点）</th><th>基数核对</th></tr></thead><tbody>
       {income.map((p,i)=><tr key={i}><td>{p.group}</td><td>{p.fy}</td><td>{p.span} 天</td><td>{p.distance.toFixed(3)}</td><td>{p.matched?'已核对':'待核对'}</td></tr>)}
     </tbody></table></div></section>:null:entries&&<Weights entries={entries} part={part}/>}
-    {!(operating?income:entries)&&<section className="dsPanel dsEmpty"><h2>{boot.names[a]}暂无符合条件的{operating?'收入预测对照':'估值记录'}</h2><p>可从上方选择有记录的公司，或切回股价与网络查看当前公司。</p></section>}
+    {!(operating?income:entries)&&<section className="dsPanel dsEmpty"><h2>{boot.names[a]}暂无符合条件的{operating?'收入预测对照':'估值记录'}</h2><p>可从名单选择有记录的公司，或切回股价与网络查看当前公司。</p></section>}
+    </div></div>
   </div>
 }
