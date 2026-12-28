@@ -104,7 +104,7 @@ function exportTrack(rows,a,b){
  link.click();setTimeout(()=>URL.revokeObjectURL(link.href),3000)
 }
 
-function drawTrack(rows,a,b){
+function drawTrack(rows,a,b,signal){
  const count=k=>rows.filter(m=>m[k]!=null).length
  const result=list=>list.length?list.filter(m=>m.test%2===0).length+' / '+list.length:'—'
  const active=rows.filter(r=>r.test)
@@ -132,7 +132,8 @@ function drawTrack(rows,a,b){
  <p>两条相关曲线均要求共同有效天数达到窗口的 90%，且收益有波动。月末不在模型范围内时缺少相似度与后续检验。压缩结果保留约三位小数精度，方向判定使用原始计算的边界校正。</p></div></div>`
  $('#savePair').onclick=()=>exportTrack(rows,a,b)
  switchView('record',k=>{for(const t of ['summary','months','method'])$('#'+t).hidden=k!==t})
- let fixed=rows.length-1,field='current'
+ let fixed=rows.findIndex(m=>m.day===signal),field='current'
+ if(fixed<0)fixed=rows.length-1
  function plotSeries(){
    const panel=$('#trend'),w=Math.max(272,panel.clientWidth),h=w<480?225:272
    const start=42,end=w-14,low=h-34,high=14

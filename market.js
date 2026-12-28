@@ -5,7 +5,7 @@ const compact=()=>matchMedia('(max-width:920px)').matches
 const guidance={
  stocks:'按代码或区间表现查找公司，点星标加入自选。',
  network:'距离越小，两家公司越相似。点选近邻可查看各项贡献。',
- recognition:'比较股价与两项业务的联动，再核对收入和估值证据。',
+ recognition:'按股票查看近邻名单和风格变化，有业务资料时可进一步核对。',
  review:'比较个股与参照组的区间涨跌幅，判断相对强弱。',
  history:'自选两只股票，逐月对照模型相似度与实际收益相关性。',
  indices:'查看指数区间表现。自编指数可叠加另一条曲线。',
@@ -104,27 +104,32 @@ async function comparable(){
 async function universe(params,id,target='stocks'){
  const graph=target==='network',compare=target==='review',research=target==='recognition',to=target==='stocks'?'network':target
  const paired=target==='stocks'&&params.get('for')==='pair'
- const dest=s=>paired?'#history?q='+s:stockUrl(to,s)
- const report=research?await comparable():null
+ const dest=s=>paired?'#history?q='+s:research?'#recognition?q='+s:stockUrl(to,s)
+ const [report,evo]=research?await Promise.all([comparable(),data('evo-meta')]):[]
  const rows=research?null:graph?(await Promise.all(Array.from({length:Math.ceil(u.stocks.length/u.step)},(_,i)=>data('network-'+String(i).padStart(2,'0'))))).flat():await reviewAll()
  if(id!==revision)return
+ if(research&&params.has('reset'))bookStates.delete(target)
  const saved=bookStates.get(target)
  const size=18
- let scope=['all','watch','recent'].includes(params.get('scope'))?params.get('scope'):'all'
+ let scope=['all','watch','recent',...(research?['business']:[])].includes(params.get('scope'))?params.get('scope'):'all'
  let page=0,key='code',down=false
  if(saved&&(!params.has('scope')||params.get('scope')===saved.scope))({page,key,down,scope}=saved)
- const cols=graph?['学习距离','反向名次','双向近邻数']:compare?['20 日涨跌幅','相对近邻','相对行业']:research?['基期','发现期','复核期']:['5 日','10 日','20 日']
+ const cols=graph?['学习距离','反向名次','双向近邻数']:compare?['20 日涨跌幅','相对近邻','相对行业']:research?['前十平均相似度','较上日更换','有效月末','近 30 日有效']:['5 日','10 日','20 日']
  const stats=i=>{
    if(graph)return [rows[i][0][2]/1e7,rows[i][0][1],rows[i].filter(x=>x[1]<=10).length]
    if(compare){
      const [x,n,g]=rows[i][0][2]
      return [x,x!=null&&n!=null?x-n:null,x!=null&&g!=null?x-g:null]
    }
-   return research?report.rows[short(i)]?.stats.map(t=>t.g):rows[i]?.[0].map(t=>t[0])
+   if(research){
+     const [months,days,,sum,shift]=evo.summary[i]
+     return [sum/100000,shift,months,days]
+   }
+   return rows[i]?.[0].map(t=>t[0])
  }
  app.innerHTML=`<div class="line"><div class="tools">${lineTitle(pages[target][0],guidance[target])}</div><div class="filter"><input id="filter" aria-label="筛选股票" type="search" placeholder="输入代码、简称${research?'或业务':''}筛选"></div></div>
- <div class="book"><div class="row shelf">${tabs([['all',research?'业务对照':'全部股票'],['watch','我的自选'],['recent','最近浏览']],scope,'universe','股票范围')}<span id="range"></span></div>
- <div class="smallprint">${graph?'第一近邻按学习距离选取，双向近邻数统计前十中互相入榜的公司。':compare?'相对差值以百分点计。':research?'调整后联动差为右侧业务减左侧业务。搜索可查未入样公司。':'区间累计涨跌幅，截至 '+u.day+'。'}　${paired?'点击公司作为第一只股票':'点击公司查看'+pages[to][0]}</div>
+ <div class="book"><div class="row shelf">${tabs([['all','全部股票'],...(research?[['business','有业务对照']]:[]),['watch','我的自选'],['recent','最近浏览']],scope,'universe','股票范围')}<span id="range"></span></div>
+ <div class="smallprint">${graph?'第一近邻按学习距离选取，双向近邻数统计前十中互相入榜的公司。':compare?'相对差值以百分点计。':research?'近邻与相似度截至 '+u.day+'。月度共 22 期，历史不足两期的股票默认展示近期日度变化。':'区间累计涨跌幅，截至 '+u.day+'。'}　${paired?'点击公司作为第一只股票':'点击公司查看'+pages[to][0]}</div>
  <div id="board"></div><div class="paging"><button id="backPage">上一页</button><label>第 <select id="pageNo" aria-label="页码"></select> 页</label><button id="nextPage">下一页</button></div></div>`
  if(saved)$('#filter').value=saved.needle
  $('#filter').onkeydown=e=>{
@@ -132,16 +137,16 @@ async function universe(params,id,target='stocks'){
  }
  function refresh(){
    const needle=$('#filter').value.trim().normalize('NFKC').toUpperCase()
-   const codes=scope==='all'?u.stocks.map((_,i)=>i):getList(scope==='watch'?'favorites':'recent').map(idx).filter(i=>i>=0)
+   const codes=scope==='all'||scope==='business'?u.stocks.map((_,i)=>i):getList(scope==='watch'?'favorites':'recent').map(idx).filter(i=>i>=0)
    const list=[]
    for(const i of codes){
      const info=report?.rows[short(i)]
-     if(research&&!info&&scope==='all'&&!needle)continue
+     if(research&&scope==='business'&&!info)continue
      const label=info?info.keys.map(k=>report.names[k]).join(' / '):''
      if(needle&&!(stock(i).join(' ')+label).normalize('NFKC').toUpperCase().includes(needle))continue
      list.push({i,label,values:stats(i)||[]})
    }
-   if(key!=='code'||scope==='all'||down)list.sort((a,b)=>{
+   if(key!=='code'||scope==='all'||scope==='business'||down)list.sort((a,b)=>{
      const l=key==='code'?+short(a.i):a.values[+key],r=key==='code'?+short(b.i):b.values[+key]
      if(l==null||r==null)return Number(l==null)-Number(r==null)
      return (down?-1:1)*(l-r)||a.i-b.i
@@ -150,8 +155,8 @@ async function universe(params,id,target='stocks'){
    bookStates.set(target,{page,key,down,scope,needle:$('#filter').value})
    $('#range').textContent=list.length.toLocaleString('en-US')+' 家'
    const sort=(k,t)=>`<button data-sort="${k}">${t}</button>`
-   $('#board').innerHTML=list.length?table(['自选',sort('code','代码'),'公司',...(graph?['第一近邻']:research?['业务参照']:[]),...cols.map((t,i)=>sort(i,t))],list.slice(page*size,(page+1)*size).map(({i,label,values})=>{
-     return `<tr class="click" data-firm="${i}"><td>${starButton(i)}</td><td>${stock(i)[0]}</td><td><a href="${dest(short(i))}">${name(i)}</a></td>${graph?'<td>'+name(rows[i][0][0])+'</td>':research?'<td>'+esc(label||'未纳入')+'</td>':''}${cols.map((_,j)=>`<td class="${research||graph?'':tone(values[j])}">${graph?(j?values[j]:fmt(values[0],4)):compare&&j?(values[j]==null?'—':toPct(values[j]).slice(0,-1)):research?(values[j]==null?'—':signed(values[j],3)):toPct(values[j])}</td>`).join('')}</tr>`
+   $('#board').innerHTML=list.length?table(['自选',sort('code','代码'),'公司',...(graph?['第一近邻']:research?['第一近邻','业务对照']:[]),...cols.map((t,i)=>sort(i,t))],list.slice(page*size,(page+1)*size).map(({i,label,values})=>{
+     return `<tr class="click" data-firm="${i}"><td>${starButton(i)}</td><td>${stock(i)[0]}</td><td><a href="${dest(short(i))}">${name(i)}</a></td>${graph?'<td>'+name(rows[i][0][0])+'</td>':research?'<td>'+name(evo.summary[i][2])+'</td><td>'+(label?'<a href="#recognition?q='+short(i)+'&panel=business">'+esc(label)+'</a>':'—')+'</td>':''}${cols.map((_,j)=>`<td class="${research||graph?'':tone(values[j])}">${graph?(j?values[j]:fmt(values[0],4)):compare&&j?(values[j]==null?'—':toPct(values[j]).slice(0,-1)):research?(values[j]==null?'—':j===0?fmt(values[0]):values[j]+['',' 家',' / 22',' / 30'][j]):toPct(values[j])}</td>`).join('')}</tr>`
    }).join('')):`<p class="blank">${needle?'未找到匹配的股票。':scope==='watch'?'还没有自选股。点击股票旁的星标即可添加。':'还没有浏览记录。'}</p>`
    document.querySelectorAll('[data-sort]').forEach(b=>b.parentElement.setAttribute('aria-sort',key===b.dataset.sort?down?'descending':'ascending':'none'))
    on('[data-sort]',b=>{down=key===b.dataset.sort?!down:true;key=b.dataset.sort;page=0;refresh();$('[data-sort="'+key+'"]').focus({preventScroll:true})})
@@ -282,7 +287,7 @@ async function pairDesk(params,id){
  async function load(){
    try{
      const rows=await Tracks.pair(a,second)
-     if(id===revision)drawTrack(rows,a,second)
+     if(id===revision)drawTrack(rows,a,second,params.get('signal'))
    }catch(e){
      if(id!==revision)return
      $('#timeDesk').innerHTML='<p class="boardLoading">月度结果未能载入。 <button id="retryTrack">重新加载</button></p>'

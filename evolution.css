@@ -1,0 +1,154 @@
+/* The research header and the time scale stay in the same place for each company. */
+.researchNav,.evoControls,.evoHeadline,.evoDate,.styleTitle,.styleLegend,.rankStrip{display:flex;align-items:center}
+.researchNav,.styleTitle{justify-content:space-between}
+.researchNav{border-bottom:1px solid var(--line);gap:16px}
+#app .researchNav .tabs{display:flex;flex:0 1 auto;width:auto;gap:clamp(20px,2vw,36px);max-width:100%;border:0;background:none;overflow:auto;border-radius:0}
+#app .researchNav .tabs button{flex:none;border:0;box-shadow:none;border-radius:0;border-bottom:2px solid transparent;min-width:0;width:auto;height:51px;padding:1px 0 0;font-size:15px;white-space:nowrap;font-weight:520;color:#445e79;margin:0;background:none}
+#app .researchNav .tabs button:before,#app .evoDesk .shelf .tabs button:before{display:none}
+#app .researchNav .tabs button:hover,#app .researchNav .tabs button.on{color:var(--b)}
+#app .researchNav .tabs button.on{font-weight:620;border-bottom-color:var(--b)}
+.researchNav .allCompanies{font-size:13px;white-space:nowrap}
+.researchNav .allCompanies:after{content:'';border:solid currentColor;border-width:1.5px 1.5px 0 0;display:inline-block;transform:rotate(45deg);height:6px;width:6px;margin:0 4px 1px 5px}
+.evoDesk{font-size:14px;font-variant-numeric:tabular-nums;--muted:#596f87}
+.evoControls{gap:16px;padding:16px 0 0}
+.evoControls .tabs{flex:none}
+.evoRange,.evoDate select{font-size:13px;color:#52677f}
+.evoDate{margin-left:auto;gap:4px}
+.evoDate select{height:33px;min-width:129px;font-family:Arial,'PingFang SC',sans-serif;font-weight:550;color:#244265}
+.evoStep{display:grid;place-items:center;width:30px;height:32px;padding:0;border:0;background:none;color:#395d88}
+.evoStep:disabled{opacity:.32}
+.evoStep:hover:enabled{background:var(--wash)}
+.evoNotice{padding:9px 12px;background:#f5f8fc;margin:14px 0 0;color:#425c79;font-size:13px}
+.evoNotice button,.evoHeadline button{border:0;padding:0 3px;background:transparent;color:var(--b);font-size:13px;white-space:nowrap}
+.evoBody{display:grid;grid-template-columns:minmax(0,1.78fr) minmax(355px,1fr);margin:20px 0 22px}
+.evoLeft{min-width:0;padding:0 var(--rail) 0 0}
+.evoHeadline{gap:13px;min-height:34px;flex-wrap:wrap}
+.evoHeadline strong{font:600 24px/1.2 Arial;color:#1458ab;letter-spacing:-.02em}
+.evoHeadline span,.styleTitle small,.styleLegend,.evoSub,.evoNote,.evoStyles p{font-size:13px;line-height:1.7;color:var(--muted);font-weight:400}
+.evoHeadline button{margin-left:auto}
+.evoPlot{margin:11px 0;min-height:240px}
+.evoPlot svg{display:block;width:100%;cursor:crosshair;outline-offset:4px;fill:#586f89;font:12px Arial,"PingFang SC",sans-serif;touch-action:pan-y}
+.evoNote{margin-top:9px}
+.evoNote b{font:600 16px Arial;color:#1e3958}
+.evoStyles{border-left:1px solid var(--line);min-width:0;padding:0 0 0 var(--rail)}
+.styleTitle{min-height:34px}
+.styleRow,.styleAxis{display:grid;grid-template-columns:67px minmax(80px,1fr) 40px 46px;align-items:center;gap:13px}
+.styleRow{width:100%;height:43px;border-radius:0;padding:0 6px;border:0;border-top:1px solid #e6ecf4;font-weight:520;background:white;font-size:14px;text-align:left;white-space:nowrap;color:#24405d}
+.styleAxis{font-size:12px;color:var(--muted);height:36px;padding:0 6px}
+.styleAxis i{font-style:normal;display:flex;justify-content:space-between}
+.styleRow strong,.styleRow span:last-child,.styleAxis span:nth-last-child(-n+2){text-align:right}
+.styleRow span:last-child{color:var(--muted);font:14px Arial}
+.styleRow strong{font:600 15px Arial}
+.styleRow i{position:relative;height:2px;background:#dee7ef}
+.styleRow i:before{content:'';position:absolute;left:50%;top:-4px;height:10px;border-left:1px solid #c1d1df}
+.styleRow i u{position:absolute;top:-1px;height:4px;background:#85add9}
+.styleRow i em,.styleRow i b,.styleLegend i{position:absolute;width:10px;height:10px;border-radius:50%;background:white;border:1.5px solid #8097ae;transform:translate(-50%,-50%);top:50%}
+.styleRow i b,.styleLegend i:first-child{background:#1e63b7;border-color:white;width:11px;height:11px}
+.styleRow:hover,.styleRow[aria-pressed=true]{background:#eff6ff;color:#0d58ad}
+.styleRow[aria-pressed=true]{box-shadow:inset 2px 0 #2368c4}
+.styleLegend{font-size:12px;gap:6px;justify-content:end;border-top:1px solid var(--line);padding-top:10px}
+.styleLegend i{position:relative;transform:none;top:auto;margin-left:9px}
+.evoStyles p{margin:10px 0 0;min-height:42px}
+.evoLedger,.evoHelp{border-top:1px solid #bdcddd}
+.evoSub{margin:9px 0}
+.evoCSV{color:#2b4f77;font-size:13px;padding:6px 10px}
+.evoRows{max-height:none;overflow:auto}
+#app .evoRows th,#app .evoRows td{padding:9px 13px;text-align:right;white-space:nowrap}
+#app .evoRows :is(td,th):first-child,#app .evoRows .rankHeader{text-align:left}
+.evoRows td:first-child a{color:var(--ink);font-weight:550}
+.evoRows td:first-child small{margin-left:9px;color:#6b7f94;font:12px Arial}
+.evoRows td:last-child a{font-size:13px}
+.rankArrow{margin-inline:6px;color:#7a90a8}
+.rankHeader small{float:right;color:#637990;font:12px Arial;margin-top:3px}
+.rankStrip{width:100%;gap:3px;min-width:265px;justify-content:end}
+#app .rankStrip button{display:block;height:24px;flex:1 1 0;min-width:20px;max-width:35px;border:0;border-radius:2px;font:12px Arial;padding:0;line-height:24px;color:#233f5c}
+#app .rankStrip button:hover{outline:1.5px solid #255787;outline-offset:0}
+#app .rankStrip .place1{color:white;background:#1d5fae}
+#app .rankStrip .place2{color:white;background:#4379b5}
+#app .rankStrip .place3{background:#9dc2e8}
+#app .rankStrip .place4{background:#bfd9f3}
+#app .rankStrip .place5{background:#daeafa}
+#app .rankStrip .outside{background:#f0f3f7}
+#app .rankStrip .missing{background:repeating-linear-gradient(135deg,#fff,#fff 4px,#e7edf3 4px,#e7edf3 5px);color:#8191a4}
+.evoHelp{padding:16px 0;margin:14px 0 0}
+.evoHelp summary{cursor:pointer;font-size:14px;color:#274463;font-weight:550}
+.evoHelp p,.evoEmpty{color:var(--sub);font-size:13px;line-height:1.8;max-width:960px}
+.evoEmpty{padding:26px 0}
+#app .evoDesk .shelf .tabs button{white-space:nowrap;flex:none;border-radius:0;min-width:0}
+@media(max-width:1020px){
+ .evoBody{grid-template-columns:minmax(0,1fr) 320px}
+ .styleRow,.styleAxis{gap:8px;grid-template-columns:58px minmax(60px,1fr) 35px 42px}
+ .styleRow{font-size:13px}
+ .evoRange{font-size:12px}
+}
+@media(max-width:825px){
+ .evoBody{grid-template-columns:100%;gap:15px;margin:15px 0}
+ .evoLeft{padding:0}
+ .evoStyles{padding:12px 0 0;border:0;border-top:1px solid var(--line)}
+ .styleRow,.styleAxis{gap:16px}
+ .evoRange{order:3;width:100%}
+ .evoControls{flex-wrap:wrap;gap:8px}
+ .evoPlot{margin:7px 0;min-height:auto}
+ .evoStyles p{min-height:0}
+ .evoRows td:first-child small{margin-left:0;display:block}
+ #app .evoRows :is(th,td):first-child{position:sticky;left:0;background:white;z-index:1;border-right:1px solid var(--line)}
+ #app .evoRows th:first-child{background:#f4f7fa}
+ #app .evoRows th,#app .evoRows td{padding:8px}
+}
+@media(max-width:640px){
+ .researchNav{gap:0}
+ .allCompanies{display:none}
+ #app .researchNav .tabs{width:100%;justify-content:space-between;gap:6px}
+ #app .researchNav .tabs button{font-size:13px;height:44px}
+ #app .evoControls .tabs{width:auto;flex:none}
+ #app .evoControls .tabs button{flex:none;min-width:0;padding:5px 7px;font-size:12px;height:32px}
+ .evoControls{padding-top:13px;gap:7px 3px}
+ .evoHeadline{gap:5px 10px}
+ #app .evoLeft h2,#app .evoStyles h2{font-size:15px}
+ .evoHeadline strong{font-size:19px}
+ .evoHeadline span,.evoHeadline button,.evoNote,.styleTitle small,.evoStyles p,.evoSub{font-size:12px}
+ .evoStep{width:23px}
+ .evoDate{gap:2px}
+ .evoDate select{min-width:0;font-size:12px;padding-left:5px;padding-right:18px;width:116px;height:32px}
+ .evoHeadline button{margin-left:0}
+ .evoPlot svg{font-size:11px}
+ .evoCSV{font-size:12px;padding:4px 6px;margin-left:auto;white-space:nowrap}
+ .styleRow,.styleAxis{gap:12px}
+ .styleRow{height:38px}
+ .styleLegend{padding-top:6px}
+ #app .evoDesk .shelf{justify-content:space-between;gap:5px;flex-wrap:wrap}
+ #app .evoDesk .shelf .tabs{justify-content:space-between;gap:12px;flex:1}
+ #app .evoDesk .shelf .tabs button{font-size:12px;padding:9px 0;min-height:42px}
+ .evoRows td,.evoRows td a{font-size:13px}
+ #app[data-view=recognition] .book .tabs{gap:15px}
+}
+@media(max-width:430px){
+ #app .evoDesk .shelf .tabs{flex:1 1 100%}
+ .evoCSV{position:relative;margin-top:6px}
+ .evoSub{margin-top:8px}
+ .evoRange{font-size:12px}
+}
+@media(max-width:355px){
+ #app .evoControls .tabs button{padding-inline:4px}
+ .evoDate select{width:105px}
+ .styleRow,.styleAxis{gap:8px}
+ #app .researchNav .tabs button{font-size:12px}
+}
+
+.evoFigure{display:inline-flex;align-items:center;gap:7px;white-space:nowrap}
+.evoFigure i{width:19px;height:0;border-top:2px solid #1562ba}
+.evoFigure.prior i{border-top:2px dashed #b56420}
+.evoFigure strong{font-size:19px}
+.evoFigure.prior strong{color:#aa5915}
+#app .evoMobileBack{display:none}
+@media(max-width:1030px){
+ .evoHeadline:has(.prior) h2{flex:1 1 100%}
+}
+@media(max-width:640px){
+ .evoFigure{font-size:12px;gap:4px}
+ .evoFigure i{width:13px}
+ .evoFigure strong{font-size:16px}
+ #app[data-view=recognition] .line .tools{flex-wrap:wrap;gap:6px}
+ #app[data-view=recognition] .line .tools .find{flex:1;min-width:170px;width:0}
+ #app .evoMobileBack{display:inline-block;order:5;white-space:nowrap;font-size:13px}
+}
