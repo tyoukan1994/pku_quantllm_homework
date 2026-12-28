@@ -106,3 +106,71 @@
  .dsTags button{font-size:12px}
 }
 
+
+/* The same frame, spacing and focus indicators on all eight views. */
+:root{--ink:#18273e;--bg:#f3f5f9;--line:#e0e6ef;--b:#135dcc;--sub:#566b87;--wash:#f0f6ff;--frame-gap:16px;--shadow:0 2px 7px #17284806}
+.bar,main,footer{width:min(1240px,94%)}
+body{font-size:15px}
+header{box-shadow:0 1px 3px #19365a05}
+.bar .right a{font-size:13px;font-weight:550}
+@media(min-width:1021px){.bar{height:60px}}
+.bar nav{scrollbar-width:none}
+.bar nav a{font-weight:570}
+.bar nav a.on{font-weight:660}
+.panel,.dsPanel,.hero{border-radius:8px}
+.panel,.dsPanel{box-shadow:var(--shadow);border-color:var(--line)}
+.line{min-height:45px;margin:14px 0 16px}
+.line h1,.dsRoot h1{font-size:22px;line-height:1.4;font-weight:660}
+.panel h2,.dsPanel h2,.article h2{font-size:16px;font-weight:630;letter-spacing:.01em}
+.panel.pad,.dsRoot .dsPanel{padding:clamp(16px,1.6vw,23px)}
+.tools a,.dsActions button,.dsTags button,.line button,.line select{font-size:13px}
+.dsRoot{padding-bottom:0}
+.dsTitle{gap:12px}
+.dsRoot .dsActions .tabs{display:flex}
+.dsActions{max-width:100%}
+.dsRoot .researchScope .dsTags{margin:14px 0}
+.dsRoot .dsScroll{max-width:100%;overflow:auto}
+.dsScroll table{width:100%}
+.dsScroll td,.dsScroll th{white-space:nowrap}
+.dsPanel .note{margin:14px 0 0}
+.dsPanel .note p{margin:3px 0 0}
+.dsPanel tbody tr:hover{background:#f4f8ff}
+.weightLink{display:flex;align-items:center;gap:18px;padding:17px 22px;margin:var(--frame-gap) 0;font-size:14px}
+.weightLink strong{color:var(--ink);font-size:16px}
+.weightLink b{font-size:18px}
+.weightLink span{color:var(--sub);font-size:13px}
+.weightLink em{margin-left:auto;font-style:normal}
+.weightLink:hover,.workLinks a:hover{text-decoration:none;border-color:var(--brandBorder);box-shadow:0 3px 11px #175fda0c}
+:where(button,a,select,input,summary,[tabindex]):focus-visible{outline:2px solid var(--b);outline-offset:-2px}
+@media(max-width:950px){
+ .weightLink{display:grid;grid-template-columns:1fr 1fr;gap:6px 12px}
+ .weightLink span:nth-child(2){display:none}
+ .weightLink b,.weightLink em{text-align:right}
+}
+@media(max-width:650px){
+ :root{--frame-gap:12px}
+ .line{margin:10px 0 12px;gap:9px}
+ .line h1,.dsRoot h1{font-size:20px}
+ .panel h2,.dsPanel h2{font-size:15px}
+ .panel.pad,.dsRoot .dsPanel,.weightLink{padding:14px}
+ .dsActions{gap:7px}
+ .dsRoot .dsActions button,.line .tabs button{padding:6px 8px;font-size:12px}
+ .weightLink strong,.weightLink b{font-size:14px;letter-spacing:-.02em}
+ .weightLink span,.weightLink em{font-size:12px}
+ .dsTitle,.line .tools,.dsRoot .dsActions{min-width:0;max-width:100%;flex-wrap:wrap}
+ .bar nav{gap:19px}
+ .dsRoot .dsActions .tabs button{flex-shrink:0}
+}
+@media(prefers-reduced-motion:reduce){*{animation-duration:.01ms!important;transition-duration:.01ms!important;scroll-behavior:auto!important}}
+
+.deskGrid .note a{white-space:nowrap}
+.deskGrid .note{font-size:13px;text-wrap:pretty}
+@media(max-width:700px){
+  .bar nav{display:grid;grid-template-columns:repeat(8,1fr);gap:0;height:43px}
+  .bar nav a{justify-content:center;min-width:0;padding:3px 0 0;font-size:clamp(12px,3.45vw,14px)}
+  .bar nav a span{display:none}
+  .bar nav a:before{content:attr(data-short)}
+  .bar .logo{font-size:20px}
+  .bar .logo img{width:32px}
+  .bar .right a{font-size:12px}
+}
