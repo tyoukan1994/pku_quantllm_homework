@@ -1,3 +1,4 @@
+import {StudyTabs,Valuation} from './valuation'
 import {useState} from 'react'
 import {useDesk} from './context'
 import {Dialog,Icon,Status,Tabs,useData} from './ui'
@@ -151,6 +152,7 @@ function Report({d,early}:{d:Data;early:boolean}){
   const z=d.perms?.find(x=>x.b===10),why=d.reasons[s]
   return <div className="djSectionBody dsRoot">
     <StudyTitle caption={'03-19 固定参照　·　'+(early?'初筛至 '+first:'复核至 '+last)}>
+      <StudyTabs/>
       <button className="outline" onClick={()=>setDate(early?last:first)}>{early?'查看复核结果':'回看 9 月初筛'}</button>
       <button className="primary" onClick={()=>open(true)}><Icon name="list" size={15}/>公司名单</button>
     </StudyTitle>
@@ -170,7 +172,10 @@ function Report({d,early}:{d:Data;early:boolean}){
 }
 export function Recognition(){
   const {date}=useDesk(),early=date<last
-  const {data,error,retry}=useData<Data>(date<first?null:early?'initial':'confirmed')
+  const {params}=useStudyOptions()
+  const panel=params.get('panel'), isValuation=panel==='weights'||panel==='operating'
+  const {data,error,retry}=useData<Data>(date<first||isValuation?null:early?'initial':'confirmed')
+  if(isValuation)return <Valuation early={early} operating={panel==='operating'}/>
   if(date<first)return <StudyDate day={first} reason="初筛需完成前两段观察，最早可回看 2026 年 9 月 10 日。"/>
   if(!data)return <div className="ixLoader"><Status text="正在核对业务参照…" error={error} retry={retry}/></div>
   return <Report d={data} key={String(early)} early={early}/>

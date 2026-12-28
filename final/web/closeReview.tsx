@@ -8,7 +8,7 @@ const pp=(x?:number|null)=>known(x)?val(Math.sign(x)*Math.round(Math.abs(x)/100)
 const show=(x?:number|null)=>known(x)?pp(x)+'%':'—'
 const gap=(x?:number|null,y?:number|null)=>known(x)&&known(y)?x-y:null
 export function CloseReview({i,stocks}:{i:number;stocks:string[][]}){
-  const {a,boot,choose}=useDesk()
+  const {a,boot,choose,go}=useDesk()
   const {params,update}=useStudyOptions()
   const {data,error,retry}=useData<Summary>('review/'+i)
   if(!data)return <Status text="正在读取复盘…" error={error} retry={retry}/>
@@ -21,7 +21,7 @@ export function CloseReview({i,stocks}:{i:number;stocks:string[][]}){
   const labels=[boot.names[a],...captions]
   return <div className="dsRoot">
     <StudyTitle caption="收盘复盘　·　2026-11-13 固定名单　·　2026-12-11 收盘">
-      <a className="mainLink" href={'#network?q='+a.slice(0,6)}>期末关系图谱 →</a>
+      <button className="primary" onClick={()=>go('network')}>期末关系图谱 →</button>
     </StudyTitle>
     <div className="dsGrid">
       <section className="dsPanel">

@@ -81,7 +81,35 @@ def verify_studies(u):
     print("初筛 69 家，复核可比 534 家，切换 68 家，延续 20 家。已检查 15 批预测与 5,212 家公司的区间复盘。")
 
 
+def verify_valuation():
+    for key, limit, full, revisions, moves, changed in (
+        ("early", "2026-09", 5, 3, 14, 2), ("final", "2026-12", 6, 4, 20, 3)
+    ):
+        d = read("valuation-"+key)
+        year = d["years"]["2026"]
+        assert year["summary"] == dict(full=full, revisions=revisions, moves=moves, changed=changed, passed=0)
+        for block in d["years"].values():
+            rows = [p for sectors in block["cases"].values() for series in sectors.values() for p in series]
+            assert sum(r["status"] == "同口径" for r in rows) == block["summary"]["moves"]
+            for row in rows:
+                assert row["month"] <= limit
+                if "delta" in row:
+                    assert abs(row["delta"]-row["own"]-row["other"]) < .0002
+        power = year["cases"]["000338"]["电力设备"]
+        assert len(power) == (2 if key == "early" else 3)
+        assert power[0]["pct"] == power[1]["pct"] == 41.1927
+        if key == "final":
+            assert power[-1]["pct"] == 44.5968 and power[-1]["delta"] == 3.4041
+            assert power[-1]["network"]["near"] == [0, 0, None]
+            assert power[-1]["network"]["gap"] == [.0396, .5926, None]
+        pairs = [r for rows in d["operating"].values() for r in rows]
+        assert len(pairs) == 22 and sum(x["matched"] for x in pairs) == 13
+        assert all(0 <= p["span"] <= 60 for p in pairs)
+    print("已核对两期估值权重、贡献拆分、网络观察窗口和跨机构收入预测。")
+
+
 def verify():
+    verify_valuation()
     u = read("universe")
     verify_studies(u)
     count = len(u["stocks"])

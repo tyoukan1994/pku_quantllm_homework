@@ -27,6 +27,7 @@ export function read(key:string){
   return files.get(key)!
 }
 async function report(key:string){
+  if(key==='valuation-early'||key==='valuation-final')return read(key)
   if(key.startsWith('review/')){
     const meta=await read('review'),i=Number(key.split('/')[1])
     const pack=await read('review-'+Math.floor(i/meta.step))

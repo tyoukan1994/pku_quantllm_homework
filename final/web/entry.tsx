@@ -6,7 +6,8 @@ import {CloseReview} from './closeReview'
 import {first,last} from './studyShared'
 
 let root:Root|undefined
-type Props={page:string;query:string;stocks:string[][]}
+type StockURL=(page:string,code:string)=>string
+type Props={page:string;query:string;stocks:string[][];stockUrl:StockURL}
 const key='dongjian-favorites'
 function loadWatch():string[]{
   try{
@@ -14,11 +15,11 @@ function loadWatch():string[]{
     return Array.isArray(arr)?arr.filter(s=>typeof s==='string'):[]
   }catch{return []}
 }
-function Page({page,query,stocks}:Props){
+function Page({page,query,stocks,stockUrl}:Props){
   const params=new URLSearchParams(query)
   const names:Record<string,string>=Object.fromEntries(stocks)
   names['688798.SH']='688798'
-  const code=params.get('q')?.slice(0,6)||'002403'
+  const code=params.get('q')||'002403'
   const i=stocks.findIndex(([s])=>s.startsWith(code)&&code.length===6)
   const a=stocks[i]?.[0]||(code==='688798'?'688798.SH':'')
   const [watch,setWatch]=useState(loadWatch)
@@ -26,17 +27,24 @@ function Page({page,query,stocks}:Props){
   const early=params.get('stage')==='early'
   const date=early?first:last
   const hits=search.trim()?stocks.filter(pair=>pair.some(s=>s.normalize('NFKC').toUpperCase().includes(search.trim().normalize('NFKC').toUpperCase()))).slice(0,8):[]
-  const url=(p:string,s:string)=>'#'+p+'?q='+s.slice(0,6)
+  const url=(p:string,s:string)=>stockUrl(p,s.slice(0,6))
   function setA(s:string){
     setSearch('')
-    location.hash=url(page,s)+(page==='recognition'&&early?'&stage=early':'')
+    const next=new URLSearchParams(params)
+    next.set('q',s.slice(0,6))
+    for(const k of ['part','focus','omit'])next.delete(k)
+    setSub(next.toString())
   }
   function toggle(s:string){
     const next=watch.includes(s)?watch.filter(c=>c!==s):[s,...watch]
     setWatch(next)
     try{localStorage.setItem(key,JSON.stringify(next))}catch{}
   }
-  function setSub(sub:string){location.hash='#'+page+'?'+sub}
+  function setSub(sub:string){
+    const next=new URLSearchParams(sub)
+    if(!next.has('q'))next.set('q',code)
+    location.hash='#'+page+'?'+next.toString()
+  }
   const hasGraph=i>=0
   return <Desk.Provider value={{a,boot:{names,dates:[first,last]},date,watch,toggle,sub:query,setSub,
     setDate:day=>{params.set('stage',day===first?'early':'final');setSub(params.toString())},setA,
@@ -56,9 +64,9 @@ function Page({page,query,stocks}:Props){
        page==='recognition'?<Recognition/>:<CloseReview i={i} stocks={stocks}/>}
   </Desk.Provider>
 }
-export function mount(el:HTMLElement,page:string,query:string,stocks:string[][]){
+export function mount(el:HTMLElement,page:string,query:string,stocks:string[][],stockUrl:StockURL){
   if(!root)root=createRoot(el)
-  root.render(<Page key={page} page={page} query={query} stocks={stocks}/>)
+  root.render(<Page key={page} page={page} query={query} stocks={stocks} stockUrl={stockUrl}/>)
 }
 export function close(){
   root?.unmount()

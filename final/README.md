@@ -1,6 +1,6 @@
-# 期末大作业｜洞见 · A 股关系研究平台
+# 期末大作业｜洞见 · 基于多维股票关系网络的市场认知演化研究与金融分析平台
 
-[打开在线平台](https://tyoukan1994.github.io/pku_quantllm_homework/)　·　[市场认知案例](https://tyoukan1994.github.io/pku_quantllm_homework/#recognition?q=002403)　·　[收盘复盘案例](https://tyoukan1994.github.io/pku_quantllm_homework/#review?q=000333)　·　[方法代码](methods/)　·　[计算结果](results/)　·　[图谱与指数研究附录](https://tyoukan1994.github.io/pku_quantllm_homework/report.html)
+[打开在线平台](https://tyoukan1994.github.io/pku_quantllm_homework/)　·　[市场认知案例](https://tyoukan1994.github.io/pku_quantllm_homework/#recognition?q=002403)　·　[估值权重案例](https://tyoukan1994.github.io/pku_quantllm_homework/#recognition?q=000338&panel=weights)　·　[收盘复盘案例](https://tyoukan1994.github.io/pku_quantllm_homework/#review?q=000333)　·　[方法代码](methods/)　·　[计算结果](results/)　·　[图谱与指数研究附录](https://tyoukan1994.github.io/pku_quantllm_homework/report.html)
 
 **一家公司该和谁比？什么时候应该重新选择参照公司？** 洞见把股票关系图、业务联动检验和组合模拟放在同一套界面里。研究截面截至 2026 年 12 月 11 日。打开网页即可操作，无需登录。
 
@@ -24,8 +24,19 @@
 
 1. 打开[爱仕达关系图](https://tyoukan1994.github.io/pku_quantllm_homework/#network?q=002403)。它没有双向前十，页面仍保留十家单向候选。点击节点读排名，再改动一个权重。
 2. 进入[市场认知 · 9 月初筛](https://tyoukan1994.github.io/pku_quantllm_homework/#recognition?q=002403&stage=early)。点击“查看复核结果”，再切换“剔除极端日”。打开“公司名单”可比较其他企业。
-3. 查看[美的集团收盘复盘](https://tyoukan1994.github.io/pku_quantllm_homework/#review?q=000333)。在近邻组与行业组间切换，比较 5、10、20 日的相对表现，再看历史日收益偏差。
-4. 打开[指数增强](https://tyoukan1994.github.io/pku_quantllm_homework/#allocation)，保持同一选股信号，对比加入关系调仓前后的净值、费用和风险。
+3. 打开[潍柴动力的分部估值](https://tyoukan1994.github.io/pku_quantllm_homework/#recognition?q=000338&panel=weights)，在 9 月和 12 月两个截面间切换，对照电力设备的估值权重、股价联动与近邻数量差。
+4. 查看[美的集团收盘复盘](https://tyoukan1994.github.io/pku_quantllm_homework/#review?q=000333)。在近邻组与行业组间切换，比较 5、10、20 日的相对表现，再看历史日收益偏差。
+5. 打开[指数增强](https://tyoukan1994.github.io/pku_quantllm_homework/#allocation)，保持同一选股信号，对比加入关系调仓前后的净值、费用和风险。
+
+## 估值权重与市场认知
+
+潍柴动力的电力设备业务提供了一个可以追踪的例子。2026 年 5 月和 8 月，同一家机构给这项业务的估值权重均为 **41.19%**，11 月上调至 **44.60%**。按未舍入数计算，变化为 **+3.404 个百分点**。其中业务自身估值变化贡献 +1.117 个百分点，其他项目变化贡献 +2.287 个百分点。仅看占比上升，容易高估这项业务自身的变化。
+
+用数据中心供电设备和商用车两组公司作参照。调整前 60 个交易日，去市场后的相关系数之差为 +0.040，调整后首 20 日为 +0.593。两组进入前十近邻的公司数量差仍为 0。后一段 40 日的观察期尚未结束。现有结果支持一家机构调整了估值结构，股价联动也有短期变化，暂不能认定市场已形成持续共识。
+
+**可比口径**　先在同一家机构内核对前后两期，按业务估值除以同口径合计估值得到权重。再对齐不同机构的业务边界、预测年、估值方法、分母和调整时间。2026 年截至 12 月 11 日共有 6 份完整估值表可供核对，形成 4 组同机构前后对照，涉及 20 项业务比较。3 组至少有一项变化达到 0.5 个百分点。在 60 天内，跨机构严格可比的调整窗口为 0。样本有限，不能据此排除其他机构有同样的判断。
+
+[跨机构收入预测](https://tyoukan1994.github.io/pku_quantllm_homework/#recognition?q=689009&panel=operating)用于核对业务含义。同一预测年度、间隔不超过 60 天的 22 项业务对照中，13 项有历史基数核对。这里比较收入预测占比，不能替代分部估值权重。公开页面仅展示汇总、匿名编号及计算结果，编号只在同一家公司内有效。
 
 ## 如何识别参照变化
 
@@ -84,7 +95,7 @@
 - [preview](preview/) 含可独立运行的网页、图文报告和计算快照。站点使用相对路径，无需账户或后端。
 - [results](results/) 含 11 张图谱与组合结果表，另有 5 张业务联动检验表，覆盖全市场检索、同对距离变化、调仓对照和同行置换检验。
 - [methods](methods/) 提供联动差、校准、区间比较、距离、非负权重学习、近邻图和行业内调仓的核心函数及合成样例测试。
-- [verify.py](verify.py) 用标准库检查快照的距离、互为近邻的排名、验证时间顺序和图表维度。近邻文件每行对应一家中心公司，每项依次为近邻下标、反向名次、距离乘以 10⁷、六类内积各乘以 10⁶。下标从 0 开始，名次从 1 开始。
+- [verify.py](verify.py) 用标准库检查估值权重拆分、历史截面、快照的距离、互为近邻的排名、验证时间顺序和图表维度。近邻文件每行对应一家中心公司，每项依次为近邻下标、反向名次、距离乘以 10⁷、六类内积各乘以 10⁶。下标从 0 开始，名次从 1 开始。
 
 - [web](web/) 为市场认知与收盘复盘的前端源码。已包含构建产物，常规预览不需要安装 Node.js。修改组件后可在该目录运行 `npm install` 和 `npm run build`。首页、图谱与导航位于 [app.js](preview/app.js)，样式位于 [app.css](preview/app.css) 和 [studies.css](preview/studies.css)。
 - 市场认知的 initial 与 confirmed 文件分开读取。收盘复盘按公司分片，每条记录依次包含区间结果、历史偏差汇总和期初近邻下标。三个区间分别为 5、10、20 日。每行依次为本公司、近邻、行业、240 日相关组、60 日相关组涨跌幅，以及逐一剔除近邻后的相对差上下界，均乘以 10⁶ 存储，缺失值记为 null。组内每日等权，至少八成成员有效。行业组剔除自己，至少十家。
