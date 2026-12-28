@@ -7,13 +7,6 @@ type Item={month:string,firm:number,kind:string,status:string,fy?:number,pct?:nu
 type Year={summary:{full:number,revisions:number,moves:number,changed:number,passed:number},cases:Record<string,Record<string,Item[]>>}
 type Archive={years:Record<string,Year>,operating:Record<string,{group:string,fy:number,span:number,distance:number,matched:boolean}[]>}
 const priority:Record<string,string>={'000338':'电力设备','002594':'汽车','689009':'机器人','600795':'水电'}
-export function StudyTabs(){
-  const {params,update}=useStudyOptions()
-  const view=params.get('panel')||''
-  return <Tabs label="认知研究视图" value={['weights','operating'].includes(view)?view:''}
-    options={[['','股价与网络'],['weights','估值权重变化'],['operating','跨机构收入预测']]}
-    onChange={v=>update({panel:v,part:''})}/>
-}
 function NetworkTable({d}:{d:Network}){
   return <section className="dsPanel">
     <div className="dsRow"><h2>股价关系网络</h2><span className="sub">{d.themes.join(' − ')}</span></div>
@@ -55,7 +48,7 @@ export function Valuation({early,operating}:{early:boolean,operating:boolean}){
   const op=Object.values(data.operating).flat()
   return <div className="dsRoot">
     <StudyTitle caption={(operating?'跨机构收入预测':'估值权重变化')+'　·　截至 '+(early?first:last)}>
-      <StudyTabs/><button className="outline" onClick={()=>setDate(early?last:first)}>{early?'查看复核结果':'回看 9 月初筛'}</button>
+      <button className="outline" onClick={()=>setDate(early?last:first)}>{early?'查看复核结果':'回看 9 月初筛'}</button>
     </StudyTitle>
     <div className="coverage">
     <section className="dsPanel researchScope">

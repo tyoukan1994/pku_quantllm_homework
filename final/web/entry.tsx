@@ -6,7 +6,7 @@ import {createRoot,type Root} from 'react-dom/client'
 import {Desk} from './context'
 import {Recognition} from './recognition'
 import {CloseReview} from './closeReview'
-import {first,last} from './studyShared'
+import {first,last,recognitionPanel} from './studyShared'
 
 let root:Root|undefined
 type StockURL=(page:string,code:string)=>string
@@ -32,7 +32,8 @@ function Page({page,query,stocks,stockUrl}:Props){
   function setA(s:string){
     const next=new URLSearchParams(params)
     next.set('q',s.slice(0,6))
-    for(const k of ['part','focus','omit'])next.delete(k)
+    for(const k of ['part','focus','omit','at'])next.delete(k)
+    if(page==='recognition'&&recognitionPanel(params)==='relations')next.delete('span')
     setSub(next.toString())
   }
   function toggle(s:string){
@@ -51,14 +52,15 @@ function Page({page,query,stocks,stockUrl}:Props){
     go:()=>{location.hash=url('network',a)},choose:(_,s)=>{if(names[s]&&s!=='688798.SH')location.hash=url('network',s)}}}>
     <div className="line"><div className="caption"><h1>{page==='recognition'?'市场认知':'收盘复盘'}
       {a&&<span className="identity">{names[a]} <span className="ticker">{a}</span>
-      <button aria-pressed={watch.includes(a)} title={watch.includes(a)?'移出自选':'加入自选'} aria-label={watch.includes(a)?'移出自选':'加入自选'} onClick={()=>toggle(a)}><Icon name="star" fill={watch.includes(a)} size={17}/></button></span>}</h1><p>{page==='review'?'比较个股与参照组的区间涨跌幅，判断相对强弱。':params.get('panel')==='weights'?'比较同一机构给各项业务的估值占比，区分业务自身和其他分部的影响。':params.get('panel')==='operating'?'比较不同机构对同一业务的收入占比预测。收入占比不等于估值权重。':'比较股价与两项业务的联动，再核对收入和估值证据。'}</p></div>
+      <button aria-pressed={watch.includes(a)} title={watch.includes(a)?'移出自选':'加入自选'} aria-label={watch.includes(a)?'移出自选':'加入自选'} onClick={()=>toggle(a)}><Icon name="star" fill={watch.includes(a)} size={17}/></button></span>}</h1><p>{page==='review'?'比较个股与参照组的区间涨跌幅，判断相对强弱。':params.get('panel')==='weights'?'比较同一机构给各项业务的估值占比，区分业务自身和其他分部的影响。':params.get('panel')==='operating'?'比较不同机构对同一业务的收入占比预测。收入占比不等于估值权重。':recognitionPanel(params)==='business'||!hasGraph?'比较股价与两项业务的联动，再核对收入和估值证据。':'看哪些公司与它越来越像，以及这些近邻的风格如何变化。'}</p></div>
       <div className="tools">
         {watch.length>0&&<select aria-label="我的自选" value="" onChange={e=>setA(e.target.value)}><option value="" disabled>我的自选 · {watch.length}</option>{watch.filter(s=>names[s]).map(s=><option key={s} value={s}>{names[s]}</option>)}</select>}
+        {page==='recognition'&&<a className="evoMobileBack" href="#recognition?scope=all&reset=1">全部公司</a>}
         <Lookup key={a} stocks={stocks} onPick={setA}/>
       </div>
     </div>
     {!a||(!hasGraph&&page!=='recognition')?<div className="state">本期没有该公司的记录。<a href={'#'+page}>重新选择股票</a></div>:
-       page==='recognition'?<Recognition/>:<CloseReview i={i} stocks={stocks}/>}
+       page==='recognition'?<Recognition index={i} stocks={stocks}/>:<CloseReview i={i} stocks={stocks}/>}
   </Desk.Provider>
 }
 export function mount(el:HTMLElement,page:string,query:string,stocks:string[][],stockUrl:StockURL){

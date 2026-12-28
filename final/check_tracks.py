@@ -18,7 +18,7 @@ assert all(m['day'] < m['end'] for m in months)
 def shard(k):
     return (ROOT/f'track-{k:03d}.bin').read_bytes()
 
-def decode(i, other=None):
+def decode(i, other=None, include_ranks=False):
     chunk, offset, size = meta['ranges'][i]
     buf = memoryview(shard(chunk))[offset:offset+size]
     p = start = 0
@@ -70,7 +70,8 @@ def decode(i, other=None):
             j, v = take('HB')
             assert i < j < len(stocks) and v <= 4
             flags[j] = v
-        yield x,exact.get(other),current,outcome,top.index(other)+1 if other in top else None,flags.get(other)
+        result = x,exact.get(other),current,outcome,top.index(other)+1 if other in top else None,flags.get(other)
+        yield result+(top,) if include_ranks else result
     assert p == len(buf) == size
 
 def combine(x,y):

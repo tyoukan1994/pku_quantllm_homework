@@ -38,3 +38,10 @@ export function FirmLinks({codes}:{codes:string[]}){
   })}{!codes.length&&'无'}</div>
 }
 
+
+// Old bookmarks that explicitly select an evidence stage keep their original view.
+export function recognitionPanel(p:URLSearchParams){
+  const panel=p.get('panel')
+  return panel&&['relations','business','weights','operating'].includes(panel)?panel:
+    (p.has('stage')||p.has('line'))?'business':'relations'
+}
