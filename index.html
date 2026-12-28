@@ -2,13 +2,25 @@
 <html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>洞见 · A 股关系研究平台</title>
 <meta name="description" content="期末大作业 · 分析 5,212 家沪深上市公司的近邻关系、业务联动、估值权重与收盘表现，检验关系信息能否改善指数增强配置。">
-<link rel="icon" href="symbol.svg"><link rel="stylesheet" href="app.css?v=10.2"><link rel="stylesheet" href="studies.css?v=10.2">
-<link rel="stylesheet" href="controls.css?v=10.2">
-<script defer src="studies.js?v=10.2"></script><script defer src="app.js?v=10.2"></script></head>
+<link rel="icon" href="symbol.svg"><link rel="stylesheet" href="app.css?v=11.1"><link rel="stylesheet" href="studies.css?v=11.1">
+<link rel="stylesheet" href="controls.css?v=11.1">
+<link rel="stylesheet" href="workspace.css?v=11.1">
+<script defer src="studies.js?v=11.1"></script><script defer src="market.js?v=11.1"></script>
+<script defer src="app.js?v=11.1"></script></head>
 <body><header><div class="bar"><a class="logo" href="#home"><img alt="" src="symbol.svg">洞见</a>
-<nav aria-label="主要页面"><a href="#home" aria-label="首页" data-short="首页"><span>首页</span></a><a href="#network" aria-label="关系图谱" data-short="图谱"><span>关系图谱</span></a><a href="#recognition" aria-label="市场认知" data-short="认知"><span>市场认知</span></a><a href="#review" aria-label="收盘复盘" data-short="收盘"><span>收盘复盘</span></a><a href="#history" aria-label="双股复盘" data-short="双股"><span>双股复盘</span></a><a href="#indices" aria-label="指数库" data-short="指数"><span>指数库</span></a><a href="#allocation" aria-label="指数增强" data-short="增强"><span>指数增强</span></a><a href="#tour" aria-label="研究说明" data-short="说明"><span>研究说明</span></a></nav>
+<button type="button" id="navButton" aria-expanded="false" aria-controls="mainNav"><span>首页</span><svg aria-hidden="true" width="17" height="17" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M2 4h16M2 10h16M2 16h16"/></svg></button>
+<nav id="mainNav" aria-label="主要页面">
+ <a href="#home">首页</a><a href="#stocks">股票池</a>
+ <div class="family"><button aria-expanded="false" aria-controls="relationsMenu">关系研究</button>
+ <div class="dropdown" id="relationsMenu" hidden><a href="#network">关系图谱</a><a href="#recognition">市场认知</a></div></div>
+ <div class="family"><button aria-expanded="false" aria-controls="reviewMenu">复盘分析</button>
+ <div class="dropdown" id="reviewMenu" hidden><a href="#review">收盘复盘</a><a href="#history">双股复盘</a></div></div>
+ <div class="family"><button aria-expanded="false" aria-controls="indexMenu">指数研究</button>
+ <div class="dropdown" id="indexMenu" hidden><a href="#indices">指数库</a><a href="#allocation">指数增强</a></div></div>
+ <a href="#tour">研究说明</a>
+</nav>
 <div class="right"><a href="https://github.com/tyoukan1994/pku_quantllm_homework/tree/main/final" target="_blank" rel="noopener">期末作业<svg viewBox="0 0 16 16" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.45" aria-hidden="true"><path d="M6.5 3H2.7v10.3H13V9.5M8 2.8h5.3V8M13 3 6.3 9.7"/></svg></a></div></div></header>
-<main id="app" aria-live="polite"><div class="state">正在加载研究快照…</div></main>
+<main id="app" aria-live="polite" tabindex="-1"><div class="state">正在加载研究快照…</div></main>
 <noscript>交互需要启用 JavaScript。<a href="report.html">阅读图谱与指数研究</a></noscript>
 <footer><span>洞见　·　沪深日频　·　2026-12-11 收盘快照</span><span>期末大作业　/　<a href="report.html">图谱与指数附录</a>　/　<a href="licenses.txt">开源许可</a></span></footer>
 </body></html>
