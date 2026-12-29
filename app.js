@@ -211,7 +211,7 @@ async function indices(params,id){
  const ordered=items.slice()
  let sortKey=prev?.dataset.order||'', direction=Number(prev?.dataset.dir)||-1
  const mother=r.id.replace(/^eq/,'')
- if(!r.nav)currentAllocation={key:mother,basis:r.id.startsWith('eq')?'equal':currentAllocation.basis}
+ if(currentAllocation.key!==r.id)currentAllocation={...currentAllocation,key:r.id,basis:r.nav?'index':r.id.startsWith('eq')||currentAllocation.basis==='index'?'equal':currentAllocation.basis}
  updateNav()
  app.innerHTML=`<div class="line"><div class="tools">${lineTitle("指数库",guidance.indices)}</div><select aria-label="选择指数" id="choose">${opts(items.map(v=>[v.id,v.name]),r.id)}</select></div>
  <div class="spread library"><section class="quotes"><div class="row shelf">${tabs([['all','全部'],['public','公开指数'],['custom','自编指数']],filter,'scope','指数类别')}<span class="sub" id="count"></span></div>
@@ -224,7 +224,7 @@ async function indices(params,id){
  ${metrics([['日收益相关',fmt(r.anchor.raw)],['去市场相关',fmt(r.anchor.net)],['调样平均保留',pct(r.anchor.retention,1)]])}
  参照股不纳入指数。按季度从当时合格的公司中选出 30 只等权配置。首次选样使用当时可用的 60 日相关。</div>`:''}
  ${!r.nav?`<div class="benchmark"><div class="row"><h3>公开指数区间收益</h3><small>同期对照</small></div>
- ${items.filter(t=>!t.nav).sort((a,b)=>b.total-a.total).map(v=>`<button data-jump="${v.id}" aria-pressed="${v.id===r.id}"><span>${v.name}</span><i style="width:${v.total*500}%"></i><b>${pct(v.total)}</b></button>`).join('')}</div><div class="smallprint">公开基准仅展示区间汇总，不提供历史点位。增强实验采用${refIndex(mother)}的成分股，起始权重${currentAllocation.basis==='equal'?'为等权':'按流通市值近似'}，与公开指数口径有别。</div><a class="full" href="#allocation?${new URLSearchParams(currentAllocation)}">用${refIndex(mother)}成分股模拟调仓 →</a>`:''}
+ ${items.filter(t=>!t.nav).sort((a,b)=>b.total-a.total).map(v=>`<button data-jump="${v.id}" aria-pressed="${v.id===r.id}"><span>${v.name}</span><i style="width:${v.total*500}%"></i><b>${pct(v.total)}</b></button>`).join('')}</div><div class="smallprint">公开基准仅展示区间汇总，不提供历史点位。增强实验采用${refIndex(mother)}的成分股，起始权重${currentAllocation.basis==='equal'?'为等权':'按流通市值近似'}，与公开指数口径有别。</div><a class="full" href="#allocation?${new URLSearchParams(currentAllocation)}">用${r.name}做指数增强 →</a>`:`<a class="full" href="#allocation?${new URLSearchParams(currentAllocation)}">用${r.name}做指数增强 →</a>`}
  <div class="sub section">最近调样生效日　${r.trade}　·　区间内共 ${r.count} 期</div>
  ${r.rotations?`<details class="rotations"><summary>调样记录　·　每期 30 家</summary>${table(['信号日','生效日','保留比例','新进','移出'],r.rotations.slice().reverse().map(f=>`<tr><td>${f.day}</td><td>${f.trade}</td><td>${pct(f.retained,1)}</td><td>${f.added}</td><td>${f.removed}</td></tr>`).join(''))}</details>`:''}
  </section></div>`
@@ -271,17 +271,20 @@ async function indices(params,id){
 }
 
 async function allocation(params,id){
+ if(params.get('mode')!=='study'||!['300','500','50','800'].includes(params.get('key')))return PlanDesk.screen(params,id)
+ const back=new URLSearchParams(params)
+ back.delete('mode')
  const ds=await data('allocation')
  if(id!==revision)return
  const choices=[['300','沪深300'],['500','中证500'],['50','上证50'],['800','中证800']]
  const q=ds.find(d=>d.index===(params.get('key')||'300')&&d.basis===(params.get('basis')||'equal'))||ds[0]
- currentAllocation={key:q.index,basis:q.basis}
+ currentAllocation={...Object.fromEntries(back),key:q.index,basis:q.basis}
  allocationView=params.get('curve')==='both'?'both':''
  if(!currentIndex||/^(eq)?[0-9]+$/.test(currentIndex)&&!(currentIndex==='eq'+q.index&&q.basis==='equal'))currentIndex=q.index
  updateNav()
  const labels={signal:'仅近邻信号',both:'信号与调仓',plain:'两项关闭',allocation:'仅关系调仓'}
  const s=q.paths.signal,b=q.paths.both,months=q.months.slice(0,-1)
- app.innerHTML=`<div class="line"><div class="tools">${lineTitle("指数增强",guidance.allocation)}</div><div class="tools">${tabs(choices,q.index,'base')}<select id="basis" aria-label="起始权重">${opts([['equal','成分等权'],['float','流通市值近似']],q.basis)}</select></div></div>
+ app.innerHTML=`<div class="line"><div class="tools">${lineTitle("原四组检验","固定为均衡配比，个股相对偏离上限 50%，调仓强度 100%，本金 1 亿元。")}<a id="backToPlan" href="#allocation?${esc(back.toString())}">返回组合设置</a></div><div class="tools">${tabs(choices,q.index,'base')}<select id="basis" aria-label="起始权重">${opts([['equal','成分等权'],['float','流通市值近似']],q.basis)}</select></div></div>
  <div class="spread impact"><section><div class="row"><h2>关系调仓的增量</h2>
  ${tabs([['spread','收益差'],['both','累计收益']],params.get('curve')==='both'?'both':'spread','curve','图表指标')}</div>
  <div id="chart"></div></section>
@@ -291,7 +294,7 @@ async function allocation(params,id){
  <p>固定近邻信号，在行业内调整相似股票的超配权重。1 bp 等于 0.01 个百分点。</p></aside></div>
  <div class="ledger"><div class="row shelf">${tabs([['paths','四组模拟'],['monthly','分月收益'],['rules','模拟口径']],'paths','study','模拟对照')}<a class="inlineLink" href="report.html">核验报告</a></div>
  <section id="paths">
- ${table(['组合','扣费累计收益','对基准的超额','对指数跟踪误差','对参照跟踪误差','双边换手','费用 / 初始资金'],['plain','signal','allocation','both'].map(k=>{let p=q.paths[k];return `<tr class="${k==='both'?'selected':''}"><td>${labels[k]}</td><td class="${tone(p.total)}">${pct(p.total,4)}</td><td>${signed(100*(p.total-q.benchmark),3)} 个百分点</td><td>${pct(p.tracking,4)}</td><td>${pct(p.relativeTE,4)}</td><td>${fmt(p.turnover)} 倍</td><td>${pct(p.cost,3)}</td></tr>`}).join(''))}
+ ${table(['组合','扣费累计收益','对基准的超额','对指数跟踪误差','对参照跟踪误差','双边换手','费用 / 初始资金'],['plain','signal','allocation','both'].map(k=>{let p=q.paths[k];return `<tr class="${k==='both'?'selected':''}"><td>${({plain:'基础四因子',signal:'加入近邻信号',allocation:'加入关系调仓',both:'信号与调仓'})[k]}</td><td class="${tone(p.total)}">${pct(p.total,4)}</td><td>${signed(100*(p.total-q.benchmark),3)} 个百分点</td><td>${pct(p.tracking,4)}</td><td>${pct(p.relativeTE,4)}</td><td>${fmt(p.turnover)} 倍</td><td>${pct(p.cost,3)}</td></tr>`}).join(''))}
  </section>
  <section id="rules" class="rules" hidden>
  <h3>1 亿元模拟组合</h3><p>其他四个因子的配比不变。相似股票同时超配时，在同行业内转移权重，维持主动投入不变。收益改善按 ${months.length} 个完整月份计算。</p>
@@ -299,12 +302,12 @@ async function allocation(params,id){
  <p>单边佣金 1 bp，最低 5 元，过户费 0.1 bp，卖方印花税 5 bp，单边滑点 5 bp。单股上限为上日成交额的 1%。末日按收盘估值。</p></section>
  <section id="monthly" hidden><p class="smallprint">末月未完结，未计入改善月数。</p>${table(['月份','基准','仅信号','信号与调仓','调仓增量'],q.months.slice().reverse().map(r=>`<tr><td>${r.label}</td><td>${pct(r.benchmark)}</td><td>${pct(r.signal)}</td><td>${pct(r.both)}</td><td class="${tone(r.both-r.signal)}">${bp(r.both-r.signal)}</td></tr>`).join(''))}</section></div>`
  let curve=params.get('curve')==='both'?'both':'spread'
- const extra=()=>curve==='both'?{curve}:{}
+ const extra=()=>({mode:'study',...(curve==='both'?{curve}:{})})
  on('[data-base]',el=>go('allocation',{key:el.dataset.base,basis:q.basis,...extra()}))
  $('#basis').onchange=e=>go('allocation',{key:q.index,basis:e.target.value,...extra()})
  switchView('study',key=>{for(const k of ['paths','monthly','rules'])$('#'+k).hidden=key!==k})
  switchView('curve',key=>{
-   curve=key;allocationView=key==='both'?'both':'';updateNav();history.replaceState(null,'','#allocation?'+new URLSearchParams({...currentAllocation,...extra()}))
+   curve=key;allocationView=key==='both'?'both':'';updateNav();history.replaceState(null,'','#allocation?'+new URLSearchParams({key:q.index,basis:q.basis,...extra()}))
    renderPlot()
  })
  renderPlot=()=>{
@@ -327,9 +330,9 @@ function tour(){
  <h2>找得准，能判断关系会变近吗？</h2>
  <p>2024 年末冻结权重，之后 22 个已兑现的信号月中，学习距离选出的近邻有 21 个月比原评分更同步。但距离变化预测单对股票后续相关变化的方向符合率仅 46.70%。<a href="#history">自选两只股票复盘</a>，区分长期相近和短期靠近。</p>
  <h2>加入关系调仓后，收益和风险如何变化？</h2>
- <p><a href="#indices">指数库</a>展示 7 条基准的区间统计和 13 条自编指数的理论走势。<a href="#allocation">指数增强</a>提供四组独立成交模拟。相同选股信号下，沪深 300 成分等权方案启用调仓后跟踪误差略降，累计收益少了 34.43 个基点。</p>
+ <p><a href="#indices">指数库</a>展示 7 条基准的区间统计和 13 条自编指数的理论走势。<a href="#allocation">指数增强</a>可以设置因子配比、调仓强度和本金，比较预设方案的扣费表现，导入持仓并导出目标清单。手动配比仅计算当期权重。相同选股信号下，沪深 300 成分等权方案启用调仓后跟踪误差略降，累计收益少了 34.43 个基点。</p>
  <h2>在线版的使用范围</h2>
- <p>本页面读取固定日期的计算结果，不接入实时行情。在线版可自选两只股票查看 22 个月的模型相似度、当月收益相关和随后 20 日去市场相关，也可比较近期 5、10、20 日表现。编制新指数、更新信号、重新训练和交易仿真需要本地环境。部分补充试验使用过同一段历史，不能当作新样本验证。结果仅供课程研究。</p>
+ <p>本页面读取固定日期的计算结果，不接入实时行情。在线版可自选两只股票查看 22 个月的模型相似度、当月收益相关和随后 20 日去市场相关，也可比较近期 5、10、20 日表现。编制新指数、更新信号、重新训练和任意参数的历史交易仿真需要本地环境。部分补充试验使用过同一段历史，不能当作新样本验证。结果仅供课程研究。</p>
  <p><a href="https://github.com/tyoukan1994/pku_quantllm_homework/tree/main/final">查看计算方法和结果表</a></p></article></div>`
  const headings=[...app.querySelectorAll('.article h2')]
  const chapters=['近邻选择','权重与距离','市场认知','双股检验','指数增强','使用范围']
@@ -386,7 +389,7 @@ function updateNav(page=active){
    }else if(target==='history'&&lastPair)link+='?'+lastPair
    if(target==='history'&&page==='history'&&location.hash)link=location.hash
    if(target==='indices'&&currentIndex) link+='?'+(indexViews.get(currentIndex)||'key='+currentIndex)
-   if(target==='allocation'&&currentIndex) link+='?'+new URLSearchParams({...currentAllocation,...(allocationView?{curve:allocationView}:{})})
+   if(target==='allocation'&&currentIndex)link+='?'+new URLSearchParams(currentAllocation)
    a.href=link
    a.classList.toggle('on',target===active)
    if(target===active){
