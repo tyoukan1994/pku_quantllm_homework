@@ -40,7 +40,7 @@ export function Valuation({early,operating}:{early:boolean,operating:boolean}){
   const {params,update}=useStudyOptions()
   const {data,error,retry}=useData<Archive>(early?'valuation-early':'valuation-final')
   if(!data)return <Status text="正在读取研究结果…" error={error} retry={retry}/>
-  const s=a.slice(0,6), year=params.get('year')==='2025'?'2025':'2026'
+  const s=a.slice(0,6), year=params.get('year')==='2025'||(!params.has('year')&&!data.years['2026'].cases[s]&&data.years['2025'].cases[s])?'2025':'2026'
   const {summary:z,cases}=data.years[year],entries=cases[s],income=data.operating[s]
   const codes=Object.keys(operating?data.operating:cases).sort()
   const asked=params.get('part')||'', keys=Object.keys(entries||{})

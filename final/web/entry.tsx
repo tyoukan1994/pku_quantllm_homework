@@ -32,7 +32,7 @@ function Page({page,query,stocks,stockUrl}:Props){
   function setA(s:string){
     const next=new URLSearchParams(params)
     next.set('q',s.slice(0,6))
-    for(const k of ['part','focus','omit','at'])next.delete(k)
+    for(const k of ['part','focus','omit','at','year','tab','line'])next.delete(k)
     if(page==='recognition'&&recognitionPanel(params)==='relations')next.delete('span')
     setSub(next.toString())
   }
@@ -52,7 +52,7 @@ function Page({page,query,stocks,stockUrl}:Props){
     go:()=>{location.hash=url('network',a)},choose:(_,s)=>{if(names[s]&&s!=='688798.SH')location.hash=url('network',s)}}}>
     <div className="line"><div className="caption"><h1>{page==='recognition'?'市场认知':'收盘复盘'}
       {a&&<span className="identity">{names[a]} <span className="ticker">{a}</span>
-      <button aria-pressed={watch.includes(a)} title={watch.includes(a)?'移出自选':'加入自选'} aria-label={watch.includes(a)?'移出自选':'加入自选'} onClick={()=>toggle(a)}><Icon name="star" fill={watch.includes(a)} size={17}/></button></span>}</h1><p>{page==='review'?'比较个股与参照组的区间涨跌幅，判断相对强弱。':params.get('panel')==='weights'?'比较同一机构给各项业务的估值占比，区分业务自身和其他分部的影响。':params.get('panel')==='operating'?'比较不同机构对同一业务的收入占比预测。收入占比不等于估值权重。':recognitionPanel(params)==='business'||!hasGraph?'比较股价与两项业务的联动，再核对收入和估值证据。':'看哪些公司与它越来越像，以及这些近邻的风格如何变化。'}</p></div>
+      <button aria-pressed={watch.includes(a)} title={watch.includes(a)?'移出自选':'加入自选'} aria-label={watch.includes(a)?'移出自选':'加入自选'} onClick={()=>toggle(a)}><Icon name="star" fill={watch.includes(a)} size={17}/></button></span>}</h1><p>{page==='review'?'比较个股与参照组的区间涨跌幅，判断相对强弱。':params.get('panel')==='weights'?'比较同一机构给各项业务的估值占比，区分业务自身和其他分部的影响。':params.get('panel')==='operating'?'比较不同机构对同一业务的收入占比预测。收入占比不等于估值权重。':recognitionPanel(params)==='business'||!hasGraph?'核对收入构成，比较股价与业务参照组的联动。':'看哪些公司与它越来越像，以及这些近邻的风格如何变化。'}</p></div>
       <div className="tools">
         {watch.length>0&&<select aria-label="我的自选" value="" onChange={e=>setA(e.target.value)}><option value="" disabled>我的自选 · {watch.length}</option>{watch.filter(s=>names[s]).map(s=><option key={s} value={s}>{names[s]}</option>)}</select>}
         {page==='recognition'&&<a className="evoMobileBack" href="#recognition?scope=all&reset=1">全部公司</a>}

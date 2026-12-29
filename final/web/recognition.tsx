@@ -1,3 +1,4 @@
+import {Business,type Meta} from './business'
 import {Valuation} from './valuation'
 import {Evolution} from './evolution'
 import {useState} from 'react'
@@ -147,33 +148,36 @@ function Findings({s,d}:{s:string;d:Data}){
     </section>
 }
 function Report({d,early}:{d:Data;early:boolean}){
-  const {a,setA,go,setDate,boot}=useDesk()
+  const {a,setDate}=useDesk()
   const s=a.slice(0,6),r=d.rows[s],groups=r?.keys.map(k=>d.names[k])
   const [list,open]=useState(false)
-  const z=d.perms?.find(x=>x.b===10),why=d.reasons[s]
-  return <div className="djSectionBody dsRoot">
+  const z=d.perms?.find(x=>x.b===10)
+  const {params}=useStudyOptions()
+  if(!r)return <div className="dsRoot"><Findings d={d} s={s}/></div>
+  const initial=params.has('stage')&&!params.has('panel')||params.has('tab')||params.has('line')
+  return <details className="bzArchive" open={initial}>
+    <summary>原双业务检验 · {groups?.join(' / ')}{r.fact?.top?'　有更大的收入项未覆盖':r.fact?.usable===false?'　覆盖有限':''}</summary>
+    <p>保留最初的研究分组和统计检验。与上方重新归类的探索性比较分开解读。{r.fact?.top&&'原两组合计覆盖 '+(r.fact.cov*100).toFixed(2)+'% 的收入。'}</p>
+    <div className="djSectionBody dsRoot">
     <StudyTitle caption={'03-19 固定参照　·　'+(early?'初筛至 '+first:'复核至 '+last)}>
       
       <button className="outline" onClick={()=>setDate(early?last:first)}>{early?'查看复核结果':'回看 9 月初筛'}</button>
       <button className="primary" onClick={()=>open(true)}><Icon name="list" size={15}/>公司名单</button>
     </StudyTitle>
-    {r?<><div className="dsGrid"><Changes d={d} r={r} groups={groups}/><Forward d={d} r={r} groups={groups} early={early}/></div>
+    <div className="dsGrid"><Changes d={d} r={r} groups={groups}/><Forward d={d} r={r} groups={groups} early={early}/></div>
       {z&&<div className="dsContext"><Icon name="info" size={16}/><div>初筛出现 69 家切换，其中 1 家复核期不足 50 日。{z.n} 家可比公司中，{z.fr} 家切换，{z.obs} 家延续。时间重排后平均 {z.avg.toFixed(2)} 家延续，{z.bh} 家通过 5% 多重检验。</div></div>}
-      <Evidence r={r} d={d} s={s} groups={groups}/></>:
-      <section className="dsPanel dsEmpty"><h2>{boot.names[a]}未进入双业务复核样本</h2>
-        <p>{why?['','可见的收入分项和研报标题未提供两个合格主题。','剔除自身和重叠成员后，至少一组不足六家。','缺少至少十家独立行业对照。'][why[0]]:'定组时未进入可比范围。'}{why&&why[1]?.length?'候选业务为'+why[1].map(x=>d.names[x]).join('、')+'。':''}</p>
-        </section>}
+      <Evidence r={r} d={d} s={s} groups={groups}/>
     <Findings d={d} s={s}/>
     <details className="dsPanel"><summary>样本与检验方法</summary>
       <p>按定组日可见的收入选两项占比不低于 5% 的业务，不足时以过去一年至少两家机构提及的研报主题补足。各期 60 个交易日，前两期联动差方向相反且绝对值均达到 0.10 记为切换，第三期保持新方向且达到同一门槛记为延续。</p>
       {z&&<p>将时间按 {z.b} 日分块，重排 {z.m} 次。延续数的对照区间为 {z.interval.join(' 至 ')} 家。15 批共 6,953 个公司期中，校准后预测联动差的均方误差比沿用上一段低 31.6%。这项检验不衡量投资收益。</p>}</details>
     {list&&<MarketList d={d} early={early} close={()=>open(false)}/>}
-  </div>
+  </div></details>
 }
-function BusinessEvidence(){
+function BusinessEvidence({archiveOnly=false}:{archiveOnly?:boolean}){
   const {date}=useDesk(),early=date<last
   const {params}=useStudyOptions()
-  const panel=params.get('panel'), isValuation=panel==='weights'||panel==='operating'
+  const panel=params.get('panel'), isValuation=!archiveOnly&&(panel==='weights'||panel==='operating')
   const {data,error,retry}=useData<Data>(date<first||isValuation?null:early?'initial':'confirmed')
   if(isValuation)return <Valuation early={early} operating={panel==='operating'}/>
   if(date<first)return <StudyDate day={first} reason="初筛需完成前两段观察，最早可回看 2026 年 9 月 10 日。"/>
@@ -183,14 +187,29 @@ function BusinessEvidence(){
 
 export function Recognition({index,stocks}:{index:number;stocks:string[][]}){
   const {params,update}=useStudyOptions()
-  const panel=index<0?'business':recognitionPanel(params)
+  const {date}=useDesk()
+  const early=date<last
+  const {data:meta,error,retry}=useData<Meta>(index>=0?'business-meta':null)
+  if(index<0)return <><div className="researchNav"><a href="#recognition">全部公司</a></div><BusinessEvidence archiveOnly/></>
+  if(!meta)return <Status text="正在读取公司分类…" error={error} retry={retry}/>
+  const [sector,keys,,recent,past]=meta.index[index]
+  const flags=early?past:recent
+  const options=[['relations','关系变化'],['business','业务对照']]
+  if(flags&3)options.push(['weights','估值权重变化'])
+  if(flags&4)options.push(['operating','跨机构收入预测'])
+  const requested=recognitionPanel(params)
+  const panel=options.some(x=>x[0]===requested)?requested:'business'
   return <>
     <div className="researchNav">
-      {index>=0&&<Tabs label="认知研究视图" value={panel}
-        options={[[ 'relations','关系变化'],['business','业务对照'],['weights','估值权重变化'],['operating','跨机构收入预测']]}
-        onChange={v=>update({panel:v,part:''})}/>}
+      <Tabs label="认知研究视图" value={panel} options={options.map(([k,t])=>[k,t] as const)}
+        onChange={v=>update({panel:v,part:'',tab:'',line:'',year:'',...(v==='relations'?{stage:''}:{})})}/>
+      {panel==='relations'&&!early&&<button className="bzJump" onClick={()=>update({panel:'business'})}><span>当前分类</span> {meta.labels[sector]}{keys.length>0?' · '+keys.map(k=>meta.labels[k]).join(' / '):''}　›</button>}
       <a href="#recognition" className="allCompanies">全部公司</a>
     </div>
-    {panel==='relations'?<Evolution key={index} index={index} stocks={stocks}/>:<BusinessEvidence/>}
+    {panel==='relations'?<Evolution key={index} index={index} stocks={stocks}/>:panel==='business'?<>
+      {requested!==panel&&<p className="bzCaution">本公司没有符合条件的{requested==='weights'?'估值记录':'跨机构预测'}，以下展示可核对的业务和股价。<a href="#recognition?scope=reports">查看有研报对照的公司</a></p>}
+      <Business key={index+'-'+date} meta={meta} early={early} index={index} stocks={stocks}/>
+      <BusinessEvidence key={index+'-'+date+'-archive'} archiveOnly/>
+    </>:<BusinessEvidence/>}
   </>
 }

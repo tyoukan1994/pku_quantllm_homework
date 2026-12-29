@@ -36,6 +36,14 @@ export function read(key:string){
   return files.get(key)!
 }
 async function report(key:string){
+  if(key==='business-meta')return read(key)
+  if(key.startsWith('business/')){
+    const i=Number(key.split('/')[1]),early=key.endsWith('/early')
+    const [meta,u]=await Promise.all([read('business-meta'),read('universe')])
+    const [batch,groups,links]=await Promise.all([read('business-'+Math.floor(i/meta.step)),read('business-groups'),
+      early?null:read('network-'+String(Math.floor(i/u.step)).padStart(2,'0'))])
+    return {pair:batch[i%meta.step],groups,neighbors:links?links[i%u.step].map((x:number[])=>x[0]):[]}
+  }
   if(key==='valuation-early'||key==='valuation-final')return read(key)
   if(key.startsWith('review/')){
     const meta=await read('review'),i=Number(key.split('/')[1])
