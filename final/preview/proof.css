@@ -40,3 +40,9 @@
  .pv #pvTrace{word-break:break-word}
  .pv .pvFacts>div{min-width:0}
 }
+
+#pvProgress:not([hidden]){display:flex;align-items:center;gap:14px;padding:19px 0;flex-wrap:wrap;border-bottom:1px solid var(--hair);color:var(--dim);font-variant-numeric:tabular-nums;font-size:13px}
+#pvProgress progress{appearance:none;flex:1 1 90px;max-width:240px;height:4px;accent-color:var(--b);border:0;background:#e2ebf5}
+#pvProgress progress::-webkit-progress-bar{background:#e2ebf5}
+#pvProgress progress::-webkit-progress-value{background:#2768ac}
+#pvProgress small{min-width:32px}

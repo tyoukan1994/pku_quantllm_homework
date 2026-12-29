@@ -6,7 +6,8 @@ const PeerProof=(()=>{
  function build(M,b,src,extra,stat,g,n){
   const times=Object.keys(src),index=new Map(),positions=new Map(),curr=new Map(),map=new WeakMap()
   for(let i=0;i<times.length;i++){
-   const d=times[i],end=src[times[i+1]]||extra.last
+   const d=times[i],end=extra.ends?extra.ends[d]:src[times[i+1]]||extra.last
+   if(!end)continue
    index.set(d,new Map(end.id.map((v,j)=>[v,j])))
    curr.set(d,end);positions.set(d,i)
   }
@@ -21,7 +22,7 @@ const PeerProof=(()=>{
   function link(t,z){
    if(g==='ind'||z.manual)return null
    if(map.has(z))return map.get(z)
-   const d=src[t],end=curr.get(t),k=index.get(t).get(z.id),links=end.graphs[g]?.[k]
+   const d=src[t],end=curr.get(t),k=index.get(t)?.get(z.id),links=end?.graphs[g]?.[k]
    if(!links)return null
    const before=d.graphs[g][z.j].slice(0,n),a=before.filter(i=>i>=0).map(i=>d.id[i])
    const after=links.slice(0,n).filter(i=>i>=0).map(i=>end.id[i])
