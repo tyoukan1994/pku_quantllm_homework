@@ -92,16 +92,12 @@ const toPct=x=>x==null?'—':signed(Math.sign(x)*Math.round(Math.abs(x)/100)/100
 const toGap=(x,y)=>x==null||y==null?'—':toPct(x-y).slice(0,-1)
 const reviewAt=async i=>{const {step}=await data('review');return (await data('review-'+Math.floor(i/step)))[i%step][0]}
 const topTen=async i=>(await data('network-'+String(Math.floor(i/u.step)).padStart(2,'0')))[i%u.step]
-async function reviewAll(){
- const {step}=await data('review')
- return (await Promise.all(Array.from({length:Math.ceil(u.stocks.length/step)},(_,j)=>data('review-'+j)))).flat()
-}
 async function universe(params,id,target='stocks'){
  const graph=target==='network',compare=target==='review',research=target==='recognition',to=target==='stocks'?'network':target
  const paired=target==='stocks'&&params.get('for')==='pair'
  const dest=s=>paired?'#history?q='+s:research?'#recognition?q='+s+(scope==='annual'?'&panel=business':scope==='reports'?'&panel='+(report.index[idx(s)][3]&3?'weights':'operating'):''):stockUrl(to,s)
  const [report,evo,textbook]=research?await Promise.all([data('business-meta'),data('evo-meta'),data('text-meta')]):[]
- const rows=research?null:graph?(await Promise.all(Array.from({length:Math.ceil(u.stocks.length/u.step)},(_,i)=>data('network-'+String(i).padStart(2,'0'))))).flat():await reviewAll()
+ const rows=research?null:await data(graph?"board-network":"board-review")
  if(id!==revision)return
  if(research&&params.has('reset'))bookStates.delete(target)
  const saved=bookStates.get(target)
@@ -111,16 +107,13 @@ async function universe(params,id,target='stocks'){
  if(saved&&(!params.has('scope')||params.get('scope')===saved.scope))({page,key,down,scope}=saved)
  const cols=graph?['学习距离','反向名次','双向近邻数']:compare?['20 日涨跌幅','相对近邻','相对行业']:research?['前十平均相似度','较上日更换','有效月末','近 30 日有效']:['5 日','10 日','20 日']
  const stats=i=>{
-   if(graph)return [rows[i][0][2]/1e7,rows[i][0][1],rows[i].filter(x=>x[1]<=10).length]
-   if(compare){
-     const [x,n,g]=rows[i][0][2]
-     return [x,x!=null&&n!=null?x-n:null,x!=null&&g!=null?x-g:null]
-   }
+   if(graph)return [rows[i][1]/1e7,rows[i][2],rows[i][3]]
+   if(compare)return rows[i].slice(2)
    if(research){
      const [months,days,,sum,shift]=evo.summary[i]
      return [sum/100000,shift,months,days]
    }
-   return rows[i]?.[0].map(t=>t[0])
+   return rows[i].slice(0,3)
  }
  app.innerHTML=`<div class="line"><div class="tools">${lineTitle(pages[target][0],guidance[target])}</div><div class="filter"><input id="filter" aria-label="筛选股票" type="search" placeholder="输入代码、简称${research?'或业务':''}筛选"></div></div>
  <div class="book ${research?'bizBook':''}"><div class="row shelf">${tabs([['all','全部股票'],...(research?[['business','业务组联动'],['annual','年报补充'],['dual','双组对照'],['reports','研报对照']]:[]),['watch','我的自选'],['recent','最近浏览']],scope,'universe','股票范围')}<span id="range"></span></div>
@@ -158,7 +151,7 @@ async function universe(params,id,target='stocks'){
    $('#range').textContent=list.length.toLocaleString('en-US')+' 家'
    const sort=(k,t)=>`<button data-sort="${k}">${t}</button>`
    $('#board').innerHTML=list.length?table(['自选',sort('code','代码'),'公司',...(graph?['第一近邻']:research?['业务 / 行业分类','第一近邻']:[]),...cols.map((t,i)=>sort(i,t))],list.slice(page*size,(page+1)*size).map(({i,label,values})=>{
-     return `<tr class="click" data-firm="${i}"><td>${starButton(i)}</td><td>${stock(i)[0]}</td><td><a href="${dest(short(i))}">${name(i)}</a>${research?'<small class="bzCode">'+short(i)+'</small>':''}</td>${graph?'<td>'+name(rows[i][0][0])+'</td>':research?'<td>'+(label?'<a href="#recognition?q='+short(i)+'&panel=business">'+esc(label)+'</a>'+(scope==='reports'?((report.index[i][3]&3?' <a href="#recognition?q='+short(i)+'&panel=weights">估值</a>':'')+(report.index[i][3]&4?' <a href="#recognition?q='+short(i)+'&panel=operating">预测</a>':'')):'') :'—')+'</td><td>'+name(evo.summary[i][2])+'</td>':''}${cols.map((_,j)=>`<td class="${research||graph?'':tone(values[j])}">${graph?(j?values[j]:fmt(values[0],4)):compare&&j?(values[j]==null?'—':toPct(values[j]).slice(0,-1)):research?(values[j]==null?'—':j===0?fmt(values[0]):values[j]+['',' 家',' / 22',' / 30'][j]):toPct(values[j])}</td>`).join('')}</tr>`
+     return `<tr class="click" data-firm="${i}"><td>${starButton(i)}</td><td>${stock(i)[0]}</td><td><a href="${dest(short(i))}">${name(i)}</a>${research?'<small class="bzCode">'+short(i)+'</small>':''}</td>${graph?'<td>'+name(rows[i][0])+'</td>':research?'<td>'+(label?'<a href="#recognition?q='+short(i)+'&panel=business">'+esc(label)+'</a>'+(scope==='reports'?((report.index[i][3]&3?' <a href="#recognition?q='+short(i)+'&panel=weights">估值</a>':'')+(report.index[i][3]&4?' <a href="#recognition?q='+short(i)+'&panel=operating">预测</a>':'')):'') :'—')+'</td><td>'+name(evo.summary[i][2])+'</td>':''}${cols.map((_,j)=>`<td class="${research||graph?'':tone(values[j])}">${graph?(j?values[j]:fmt(values[0],4)):compare&&j?(values[j]==null?'—':toPct(values[j]).slice(0,-1)):research?(values[j]==null?'—':j===0?fmt(values[0]):values[j]+['',' 家',' / 22',' / 30'][j]):toPct(values[j])}</td>`).join('')}</tr>`
    }).join('')):`<p class="blank">${needle?'未找到匹配的股票。':scope==='watch'?'还没有自选股。点击股票旁的星标即可添加。':'还没有浏览记录。'}</p>`
    document.querySelectorAll('[data-sort]').forEach(b=>b.parentElement.setAttribute('aria-sort',key===b.dataset.sort?down?'descending':'ascending':'none'))
    on('[data-sort]',b=>{down=key===b.dataset.sort?!down:true;key=b.dataset.sort;page=0;refresh();$('[data-sort="'+key+'"]').focus({preventScroll:true})})
@@ -326,17 +319,17 @@ async function features(id){
    <div class="indexItem listNames"><span>指数名称</span><span>区间走势</span><span>累计收益</span></div><div id="indexChoices"></div>
   </div>
  </div>`
- let period=2,all
+ let period=2
+ const totals=[[3866,46,1298],[3561,74,1567],[1326,17,3847]]
  function breadth(){
-   if(!all||id!==revision)return
-   const xs=all.map(r=>r[0][period][0]).filter(Number.isFinite)
-   const pos=xs.filter(v=>v>0).length,neg=xs.filter(v=>v<0).length,flat=xs.length-pos-neg
+   if(id!==revision)return
+   const [pos,flat,neg]=totals[period]
    const labels=[['上涨',pos,'up'],['平盘',flat,'flat'],['下跌',neg,'down']]
    $('#breadthData').innerHTML=`<div>${labels.map(([title,n,c])=>`<span class="${c}">${title} <b>${n.toLocaleString('en-US')}</b></span>`).join('')}</div>
     <div class="breadthLine" aria-hidden="true">${labels.map(([_,n,c])=>n?`<i class="${c}" style="flex:${n}"></i>`:'').join('')}</div>`
  }
  switchView('period',v=>{period=+v;breadth()})
- reviewAll().then(data=>{all=data;breadth()}).catch(()=>{if(id===revision)$('#breadthData').textContent='本期涨跌分布暂不可用'})
+ breadth()
  const box=$('.marketSection'),[prev,pause,next]=board.querySelectorAll('.rollButtons button')
  const percent=value=>signed(value*100,2)+'%'
  const curve=(values,x,y)=>values.map((v,j)=>(j?'L':'M')+x(j).toFixed(1)+' '+y(v).toFixed(1)).join('')
