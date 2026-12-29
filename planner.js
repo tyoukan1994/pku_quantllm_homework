@@ -93,7 +93,7 @@ const PlanDesk=(()=>{
  const units=[['1','1 亿元'],['10','10 亿元']]
  const basisNames={equal:'成分等权',float:'流通市值近似',index:'按自编规则'}
  const curves=[['both','累计收益'],['excess','对指数超额'],['spread','关系调仓增量']]
- const sections=[['list','调仓清单'],['sector','行业配置'],['months','分月表现'],['compare','方案对照'],['rules','计算口径']]
+ const sections=[['list','调仓清单'],['sector','行业配置'],['months','分月表现'],['compare','筛选与对照'],['rules','计算口径']]
  const dec=n=>n.toLocaleString('zh-CN',{maximumFractionDigits:0})
  const amount=n=>(n>0?'+':'')+dec(n)
  
@@ -171,25 +171,37 @@ const PlanDesk=(()=>{
   const pinText=()=>pin?desc(pin):''
   const chunk=(v)=>'<b class="'+tone(v)+'">'+bp(v)+'</b>'
   const notice=s=>{$('#pNotice').textContent=s}
-  const nameOptions=idxLib.items.map(v=>[v.id,v.name])
+  const nameOptions=idxLib.items.map(v=>[v.id,v.name+'  '+v.code])
   const archive=['300','500','50','800'].includes(key)
-  app.innerHTML=`<div class="line"><div class="tools">${lineTitle('指数增强','设定组合偏好，拆解超额收益，核对每只股票的调仓金额。')}</div>
-   <div class="pLinks"><button class="flat" id="jumpPlan">调仓清单 ↓</button><button class="flat" id="jumpRisk">筛选方案 ↓</button><a href="#indices?key=${key}">查看指数</a>${archive?'<a id="archiveLink">原四组检验 ↗</a>':''}</div></div>
-   <div class="pd"><div class="pWorkspace"><section class="pForm" aria-label="配置参数">
-    <div class="pBetween"><h2>组合设置</h2><button class="flat" id="resetPlan">恢复默认</button></div>
-    <div class="pInputs">
-    <label>母指数<select id="pickIndex">${options(nameOptions,key)}</select></label>
-    <label>起始权重<select id="basis" ${custom?'disabled':''}>${options(Object.entries(basisNames).filter(([x])=>custom?x==='index':x!=='index'),spec.basis)}</select></label>
-    <label class="pStyle">因子配比<select id="pStyle"></select></label>
-    <div class="pWeights" id="pWeights"></div>
-    <div><span>个股相对偏离上限</span>${tabs(['25','50','75'].map(n=>[n,n+'%']),String(spec.tilt),'tilt','个股相对起始权重的偏离上限')}</div>
-    <div><span>关系调仓强度</span>${tabs([['0','关闭'],['50','50%'],['100','100%']],String(spec.power),'power','关系调仓强度')}</div>
-    <div><span>回测本金</span>${tabs(units,String(spec.size),'size','回测本金')}</div>
-    </div></section>
-   <section class="pMain" aria-label="方案表现"><div id="pResult"></div></section></div>
-   <div class="pShelf">${tabs(sections,view,'planview','配置结果')}<div class="pActions"><button id="pExport" class="dark">导出调仓 CSV</button></div></div>
-   <div id="pNotice" role="status"></div>
-   <section id="pTable"></section>
+  const glyph=(d,size=15)=>`<svg aria-hidden="true" width="${size}" height="${size}" viewBox="0 0 16 16" stroke="currentColor" stroke-width="1.35" stroke-linecap="round" stroke-linejoin="round" fill="none"><path d="${d}"/></svg>`
+  const down=glyph('M8 1v9M4 6l4 4 4-4M2 10v4h12v-4')
+  const adjust=glyph('M2 4h3m4 0h5M2 12h6m4 0h2M5 2v4h4V2zM8 10v4h4v-4z')
+  const pinIcon=glyph('M4 2h8M5 2v5l-2 3h10l-2-3V2M8 10v5')
+  const downloadBtn=(id,title='导出 CSV')=>`<button class="pDownload" id="${id}" aria-label="${title}" title="${title}">${down}<span>${title}</span></button>`
+  const config=(id,title,choices,val)=>`<label>${title}<select id="${id}">${options(choices,val)}</select></label>`
+  app.innerHTML=`<div class="line pHeading"><div class="caption"><h1>指数增强</h1>
+    <p>对比组合与母指数的收益，查看每只股票的调仓金额。</p></div>
+    <div class="inlineLabel"><label for="pickIndex">母指数</label><select id="pickIndex">${options(nameOptions,key)}</select>
+    <a class="indexInfo" href="#indices?key=${key}" title="在指数库查看${esc(item.name)}">指数资料 ${glyph('M4 12l8-8M5 4h7v7',13)}</a></div></div>
+   <div class="pd">
+    <div class="pSwitchLine"><span id="compactSpec"></span><button id="pSettings" type="button" class="flat" aria-controls="pChoices" aria-expanded="false">${adjust} 组合设置</button></div>
+    <section id="pChoices" aria-label="配置参数">
+     <div class="pChoicesRow">
+     <label>起始权重<select id="basis" ${custom?'disabled':''}>${options(Object.entries(basisNames).filter(([x])=>custom?x==='index':x!=='index'),spec.basis)}</select></label>
+     <div class="pFactor"><label>因子配比<select id="pStyle"></select></label>
+     <button id="pEdit" type="button" aria-label="查看并调整五项因子权重" title="查看并调整五项因子权重">${adjust}</button></div>
+     ${config('tilt','偏离上限',[[25,'25%'],[50,'50%'],[75,'75%']],spec.tilt)}
+     ${config('power','关系调仓',[[0,'关闭'],[50,'50%'],[100,'100%']],spec.power)}
+     ${config('size','本金',units,spec.size)}
+     <button class="flat" id="resetPlan">恢复默认</button>
+     </div>
+    </section>
+    <div class="pWorkspace" id="pResult"></div>
+    <div class="pShelf row shelf">${tabs(sections,view,'planview','配置结果')}
+     <div class="pActions">${downloadBtn('pExport')}</div>
+    </div>
+    <div id="pNotice" role="status"></div>
+    <section id="pTable"></section>
    <dialog id="pDialog"><form method="dialog" class="pBetween"><h2>导入当前持仓</h2><button class="flat" aria-label="关闭">关闭</button></form>
     <p>每行填股票代码和占组合总资产的百分比，支持逗号或制表符。未分配部分计为现金，未列股票按零持仓处理。</p>
     <textarea id="pPaste" spellcheck="false" aria-label="代码和持仓占比" placeholder="000001.SZ, 2.5%&#10;600036, 4.2%"></textarea>
@@ -228,54 +240,124 @@ const PlanDesk=(()=>{
    cash=planAmount-sum(before)
    rows=basePos.map((r,j)=>({...r,to:after[j],held:before[j],amount:after[j]-before[j],shift:r.weight-r.raw,active:r.weight-r.base,change:r.weight-r.from}))
   }
+  $('#pSettings').onclick=()=>{
+    const open=$('#pSettings').getAttribute('aria-expanded')!=='true'
+    $('#pSettings').setAttribute('aria-expanded',String(open))
+    $('#pChoices').classList.toggle('pOpen',open)
+  }
+  $('#pEdit').onclick=edit
   function weights(){
    const style=spec.weights?'edit':spec.style
    byId('pStyle',options([...names.map((n,i)=>[i,n]),['edit','自定义配比…']],style))
-   byId('pWeights',factors.map((v,i)=>{
-     const empty=i===4&&!spec.weights&&spec.style===5
-     return `<div><span>${v}</span><i><b style="width:${mix.w[i]*100}%"></b></i><strong>${empty?'中性':pct(mix.w[i],spec.weights?1:0)}</strong></div>`
-   }).join('')+'<button id="pEdit" class="flat">调整五项权重</button>')
-   $('#pEdit').onclick=edit
-   for(const k of ['size','tilt','power'])sync(k,spec[k])
-   if(archive)$('#archiveLink').href='#allocation?'+new URLSearchParams({...snapshot(),mode:'study'})
+   const proportions=factors.map((k,i)=>k+' '+(i===4&&style===5?'中性':pct(mix.w[i],spec.weights?1:0))).join('　')
+   $('#pEdit').title='调整因子权重　'+proportions
+   $('#compactSpec').textContent=[basisNames[spec.basis],spec.weights?'自定义配比':names[spec.style],spec.size+' 亿元'].join(' · ')
+   for(const k of ['size','tilt','power'])$('#'+k).value=spec[k]
+  }
+  let selectedMonth=d.dates.length-1
+  function chart(lines){
+    const host=$('#chart'),w=Math.max(232,host.clientWidth),h=w<480?214:265
+    const colors=lines.map(([name],j)=>name==='固定对照'?'#845ca4':['#175fc2','#c06418','#16857e'][j])
+    const f=curve==='spread'?10000:100,data=lines.flatMap(line=>line[1].map(v=>v*f))
+    const floor=Math.min(0,...data),top=Math.max(0,...data),span=top-floor
+    // Keep zero on the grid, even if the entire change is flat.
+    const magnitude=10**Math.floor(Math.log10(span/5||1))
+    const step=[1,1.5,2,2.5,3,4,5,6,8,10].map(v=>v*magnitude).find(v=>v>=span/5)||magnitude
+    const lo=span?Math.floor(floor/step)*step:-1,hi=span?Math.ceil(top/step)*step:1
+    const left=curve==='both'?46:58,right=w-12,low=h-32,high=12
+    const x=i=>left+i*(right-left)/(d.dates.length-1)
+    const y=v=>low-(v-lo)*(low-high)/(hi-lo)
+    const ticks=w<480?4:w<680?6:8
+    const format=n=>curve==='spread'?bp(n):curve==='excess'?signed(n*100)+' pp':pct(n)
+    let grid=''
+    for(let j=0;j<=Math.round((hi-lo)/step);j++){
+      const v=lo+j*step,zero=Math.abs(v)<step/100
+      const text=+v.toFixed(4)+(curve==='spread'?'':curve==='excess'?' pp':'%')
+      grid+=`<path d="M${left} ${y(v)}H${right}" stroke="${zero?'#acbdce':'#e3eaf2'}"/><text x="${left-9}" y="${y(v)+4}" text-anchor="end">${text}</text>`
+    }
+    for(let i=0;i<=ticks;i++){
+      const k=Math.round((d.dates.length-1)*i/ticks)
+      grid+=`<text x="${x(k)}" y="${h-6}" text-anchor="${!i?'start':i===ticks?'end':'middle'}">${d.dates[k].slice(2,7).replace('-','/')}</text>`
+    }
+    // Thin broken line for the starting portfolio, to distinguish nearly overlapping paths.
+    const series=lines.map(([,values],j)=>{
+      const dots=values.map((v,i)=>[x(i),y(v*f)])
+      return `<g stroke="${colors[j]}"><polyline points="${dots.map(p=>p.join(',')).join(' ')}" fill="none" stroke-width="${j===0?2.3:1.9}" stroke-linejoin="round" ${colors[j]==='#16857e'?'stroke-dasharray="5 3"':''}/>${j<2?dots.map(([cx,cy])=>`<circle cx="${cx}" cy="${cy}" r="2.45" fill="white" stroke-width="1.3"/>`).join(''):''}</g>`
+    }).reverse().join('')
+    host.innerHTML=`<div class="legend pSummary" id="trackLegend"></div><div id="trend"><svg width="${w}" height="${h}" role="slider" aria-label="选择月末日期" aria-valuemin="1" aria-valuemax="${d.dates.length}" tabindex="0">${grid}${series}<g id="cursor"></g></svg></div>`
+    const svg=host.querySelector('svg')
+    function read(k){
+      svg.setAttribute('aria-valuenow',k+1)
+      svg.setAttribute('aria-valuetext',d.dates[k]+' '+lines.map(([name,arr])=>name+format(arr[k])).join('，'))
+      byId('cursor',`<path d="M${x(k)} ${high}V${low}" stroke="#7d93af" stroke-dasharray="3 3"/>`+lines.map(([,arr],i)=>`<circle cx="${x(k)}" cy="${y(arr[k]*f)}" r="4.5" stroke="white" stroke-width="1.6" fill="${colors[i]}"/>`).reverse().join(''))
+      byId('trackLegend',lines.map(([name,arr],i)=>`<span style="--key:${colors[i]}">${name} <b>${format(arr[k])}</b></span>`).join('')+`<time>${d.dates[k]}</time>`)
+    }
+    const select=k=>{
+      selectedMonth=Math.min(d.dates.length-1,Math.max(0,k))
+      read(selectedMonth)
+      document.querySelectorAll('[data-period]').forEach(row=>row.classList.toggle('selected',Number(row.dataset.period)===selectedMonth))
+    }
+    const index=e=>{
+      const box=svg.getBoundingClientRect()
+      return Math.min(d.dates.length-1,Math.max(0,Math.round((w*(e.clientX-box.left)/box.width-left)/(right-left)*(d.dates.length-1))))
+    }
+    svg.onpointermove=e=>{if(e.pointerType==='mouse')read(index(e))}
+    svg.onpointerleave=()=>read(selectedMonth)
+    svg.onclick=e=>select(index(e))
+    svg.onkeydown=e=>{
+      const k={ArrowLeft:selectedMonth-1,ArrowRight:selectedMonth+1,End:d.dates.length-1,Home:0,Escape:d.dates.length-1}[e.key]
+      if(k!=null){e.preventDefault();select(k)}
+    }
+    read(selectedMonth)
+    on('[data-month]',el=>select(+el.dataset.month))
   }
   function headline(){
-   const sumAct=sum(rows.map(r=>Math.abs(r.active)))/2,moved=sum(rows.map(r=>Math.abs(r.shift)))/2
    if(!run){
-     renderPlot=null;$('#jumpRisk').hidden=true
+     renderPlot=null
+     const sumAct=sum(rows.map(r=>Math.abs(r.active)))/2,moved=sum(rows.map(r=>Math.abs(r.shift)))/2
      const show=rows.filter(r=>r.i>=0).sort((x,y)=>Math.abs(y.active)-Math.abs(x.active)).slice(0,7)
-     byId('pResult',`<div class="pBetween"><h2>当期权重试算</h2><button id="pBack" class="flat">回到历史预设</button></div>
-      <p class="pWarn">基于 ${m.asof} 收盘信号。自定义配比仅用于本次试算，未生成历史收益。</p>
-      ${metrics([['主动份额',pct(sumAct)],['关系调仓转移',pct(moved)],['最大持仓',pct(Math.max(...mix.target))]])}
-      <h3>相对起始权重变化最大</h3>
-      <div class="pBars">${show.map(r=>`<button data-drill="${r.code}"><span>${esc(r.label)}</span><i><b style="width:${48*Math.abs(r.active)/(Math.abs(show[0].active)||1)}%;${r.active<0?'right:50%;background:var(--down)':'left:50%;background:var(--up)'}"></b></i><strong class="${tone(r.active)}">${bp(r.active)}</strong></button>`).join('')}</div>`)
+     byId('pResult',`<div class="trackLayout">
+      <section class="trackMain"><div class="row"><h2>目标权重偏离</h2><span class="sub">${m.asof} 收盘信号</span></div>
+       <div class="pBars">${show.map(r=>`<button data-drill="${r.code}"><span>${esc(r.label)}</span><i><b style="width:${48*Math.abs(r.active)/(Math.abs(show[0].active)||1)}%;${r.active<0?'right:50%;background:var(--down)':'left:50%;background:var(--up)'}"></b></i><strong class="${tone(r.active)}">${bp(r.active)}</strong></button>`).join('')}</div>
+       <p class="sub">相对起始权重偏离最大的七只股票。点击查看调仓依据。</p></section>
+      <aside class="readout"><div class="row"><h2>当期试算</h2><button id="pBack" class="flat">恢复预设</button></div>
+       <dl>${[['主动份额',pct(sumAct)],['关系调仓转移',pct(moved)],['最大持仓',pct(Math.max(...mix.target))]].map(([k,v])=>`<div><dt>${k}</dt><dd>${v}</dd></div>`).join('')}</dl>
+       <p class="mixRead">${factors.map((n,i)=>`<span>${n} ${pct(mix.w[i],1)}</span>`).join('')}</p>
+       <p>自定义配比仅用于 ${m.effective} 目标权重试算，未做历史回测。</p></aside></div>`)
      $('#pBack').onclick=()=>{spec.weights=null;refresh()}
      on('[data-drill]',el=>drill(el.dataset.drill))
      return
    }
    const a=passive.total-ref.total,b=unshifted.total-passive.total,c=run.total-unshifted.total
-   byId('pResult',`<div class="pBetween"><h2>历史表现 <small>2025-01-02 至 ${last}</small></h2>
-     <button id="pPin">${pin?'替换对照方案':'固定为对照'}</button></div>
-    <div class="pSummary">${[['扣费累计收益',pct(run.total),tone(run.total)],['对指数超额',signed((run.total-ref.total)*100)+' 个百分点',tone(run.total-ref.total)],['年化跟踪误差',pct(run.te)],['最大回撤',pct(run.dd)]].map(([k,v,t])=>`<div><small>${k}</small><b class="${t||''}">${v}</b></div>`).join('')}</div>
-    <div class="pChartTabs">${tabs(curves,curve,'curve','走势指标')}</div>
-    <div id="chart"></div>
-    <div class="pBridge"><div>起始组合与指数之差 ${chunk(a)}</div><div>因子调权 ${chunk(b)}</div><div>关系调仓 ${chunk(c)}</div></div>
-    <div class="pRead">三项相加为对指数超额。起始组合也按同样的本金、费用和成交规则模拟。100 bp 为 1 个百分点。</div>
-    ${previous?`<div class="pPinned">对照 · ${pinText()}<button id="unpin" class="flat">移除</button></div>`:''}`)
-   $('#jumpRisk').hidden=false
+   const pieces=[['起始组合与指数差',a],['因子调权',b],['关系调仓',c]]
+   const span=Math.max(Math.abs(a),Math.abs(b),Math.abs(c),1e-9)
+   const excess=run.total-ref.total
+   byId('pResult',`<div class="trackLayout">
+    <section class="trackMain"><div class="trackTitle"><div><h2>组合走势</h2><span>2025.01.02 – ${last.replaceAll('-','.')}</span></div>
+     ${tabs(curves,curve,'curve','走势指标')}</div>
+     <div id="chart"></div><p id="trackHint"></p>
+    </section>
+    <aside class="readout pReturn">
+     <div class="row"><h2>区间超额收益</h2><button id="pPin">${pinIcon}${pin?'替换对照':'固定为对照'}</button></div>
+     <div class="pExcess"><strong class="${tone(excess)}">${signed(excess*100)}</strong> 个百分点</div>
+     <dl class="pBridge">${pieces.map(([k,v])=>`<div><dt>${k}</dt><dd><i aria-hidden="true"><b style="width:${49*Math.abs(v)/span}%;${v<0?'right:50%;background:var(--down)':'left:50%;background:var(--up)'}"></b></i>${chunk(v)}</dd></div>`).join('')}</dl>
+     <dl class="pRisk"><div><dt>年化跟踪误差</dt><dd>${pct(run.te)}</dd></div><div><dt>最大回撤</dt><dd>${pct(run.dd)}</dd></div></dl>
+     <p>100 bp 为 1 个百分点。</p>
+    </aside></div>
+    ${previous?`<div class="pPinned"><span>固定对照　${pinText()}</span><button id="unpin" class="flat">移除</button></div>`:''}`)
    $('#pPin').onclick=()=>{
      pin={...spec};pinData=d
      const ok=save(key,pin);previous=run;headline();panel()
-     notice(ok?'已固定当前方案。更换参数后，可在图表和“方案对照”查看差异。':'已在当前页面固定方案，浏览器未启用持久保存。')
+     notice(ok?'已固定当前方案，更改参数后可比较差异。':'仅在此页面保留本次对照。')
    }
-   if($('#unpin'))$('#unpin').onclick=()=>{save(key,null);pin=null;previous=null;headline();panel()}
+   if($('#unpin'))$('#unpin').onclick=()=>{save(key,null);pin=null;previous=null;headline();panel();notice('')}
    switchView('curve',k=>{curve=k;url();renderPlot()})
    renderPlot=()=>{
     const gap=(x,y)=>x.nav.map((v,i)=>v-y.nav[i])
-    const lines=curve==='both'?[['增强组合',run.nav],['母指数',ref.nav],['起始组合',passive.nav]]:curve==='excess'?[['增强减指数',gap(run,ref)],['起始组合减指数',gap(passive,ref)]]:[['本方案',gap(run,unshifted)]]
+    const lines=curve==='both'?[['增强组合',run.nav],['母指数',ref.nav],['起始组合',passive.nav]]:curve==='excess'?[['增强减指数',gap(run,ref)],['起始组合减指数',gap(passive,ref)]]:[['调仓增量',gap(run,unshifted)]]
     if(previous)lines.push(['固定对照',curve==='both'?previous.nav:gap(previous,curve==='spread'?backtest({...pin,power:0},pinData):ref)])
-    const subtitle=curve==='spread'?'同一因子配比下，开启关系调仓与关闭时的累计收益差。':'按月末展示，截至最后交易日。起始组合仅按母指数成分与起始权重调仓。'
-    plot(d.dates,lines,(v,axis)=>curve==='spread'?(axis?fmt(v*10000,1):bp(v)):pct(v,axis?1:2),subtitle)
+    $('#trackHint').textContent=(curve==='spread'?'同一因子配比下，关系调仓与关闭调仓的累计收益差。':curve==='both'?'组合收益已扣费，按月末展示。':'相对母指数的累计收益差，单位为百分点（pp）。')+'点击曲线可固定月份。'
+    chart(lines)
    }
    renderPlot()
   }
@@ -300,15 +382,17 @@ const PlanDesk=(()=>{
   function list(){
    const from=sourceName(),buy=sum(rows.map(r=>Math.max(0,r.amount))),sell=sum(rows.map(r=>Math.max(0,-r.amount)))
    const importChoices=[['base','从起始权重调整'],['zero','从空仓建仓'],...(imported?[['own','从导入持仓调整']]:[])]
-   byId('pTable',`<div class="pBetween pToolbar">
-     <div><select aria-label="当前持仓来源" id="pSource">${options(importChoices,source)}</select><button id="importHoldings">导入持仓</button>
-     ${imported?'<button class="flat" id="clearHoldings">清除持仓</button>':''}</div>
-     <div><label>试算总资产（元） <input type="number" min="1" max="1000000000000" step="1" id="pAmount" value="${planAmount}"></label><button id="pCalc">换算</button>${manual?'<button id="pFollow" class="flat">跟随本金</button>':''}</div>
-     </div>
-     <div class="pLedger"><b>${m.effective} 目标</b><span>增配 <strong class="up">${dec(buy)} 元</strong></span><span>减配 <strong class="down">${dec(sell)} 元</strong></span><span>动用现金 ${dec(cash)} 元</span><span>目标 ${m.members.length} 只</span></div>
-     <div class="pBetween pToolbar"><div>${tabs([['all','全部'],['more','增配'],['less','减配'],['impact','关系调仓变化']],side,'tradetype','筛选调仓方向')}${sector!=null?'<button id="sectorClear">'+sectorName(sector)+' ×</button>':''}</div><input type="search" id="pSearch" placeholder="代码或简称" aria-label="搜索调仓清单" value="${esc(search)}"></div>
+   byId('pTable',`<div class="pToolbar pBetween">
+     <div><select aria-label="当前持仓来源" id="pSource">${options(importChoices,source)}</select>
+       <button id="importHoldings">${glyph('M8 11V1M4 5l4-4 4 4M2 10v4h12v-4')}导入持仓</button>
+       ${imported?'<button class="flat" id="clearHoldings">清除持仓</button>':''}</div>
+     <div><label>试算资产（元） <input type="number" min="1" max="1000000000000" step="1" id="pAmount" value="${planAmount}"></label><button id="pCalc">换算</button>${manual?'<button id="pFollow" class="flat">跟随本金</button>':''}</div>
+     <div>${sector!=null?'<button id="sectorClear">'+sectorName(sector)+' ×</button>':''}
+       <select id="pSide" aria-label="筛选调仓方向">${options([['all','全部股票'],['more','仅增配'],['less','仅减配'],['impact','关系调仓变化']],side)}</select>
+       <input type="search" id="pSearch" placeholder="代码或简称" aria-label="搜索调仓清单" value="${esc(search)}"></div></div>
+     <div class="pLedger"><span>${m.effective} 生效　${m.members.length} 只</span><span>增配 <b class="up">${dec(buy)} 元</b></span><span>减配 <b class="down">${dec(sell)} 元</b></span><span>动用现金 ${dec(cash)} 元</span></div>
      <div id="pRows"></div>
-     <p class="pHint">使用 ${m.asof} 收盘信号。点击股票名查看因子与近邻。相对${from}的金额按权重差换算，未扣交易成本或按整手取整，不是实际成交。换算资产不改变历史回测本金。CSV 包含全表。</p>`)
+     <p class="pHint">点击股票名查看因子与近邻。按 ${m.asof} 收盘信号和${from}试算，未扣费、未按整手取整。换算只影响清单，导出包含全部股票。</p>`)
    $('#pAmount').onkeydown=e=>{if(e.key==='Enter')$('#pCalc').click()}
    $('#pCalc').onclick=()=>{
      const n=Number($('#pAmount').value)
@@ -323,7 +407,7 @@ const PlanDesk=(()=>{
      $('#pPaste').value='';$('#pFile').value='';$('#importError').textContent='';$('#pDialog').showModal()
    }
    if(imported)$('#clearHoldings').onclick=()=>{imported=null;source='base';$('#pPaste').value='';$('#pFile').value='';holdings();list();notice('当前页面的导入持仓已清除。')}
-   switchView('tradetype',x=>{side=x;page=0;expanded='';display()})
+   $('#pSide').onchange=e=>{side=e.target.value;page=0;expanded='';display()}
    display()
   }
   const columns=[['code','股票'],['amount','增减金额（元）'],['weight','目标权重'],['from','当前权重'],['base','起始权重'],['raw','因子调权后'],['shift','关系调仓变化'],['to','目标金额（元）']]
@@ -412,8 +496,8 @@ const PlanDesk=(()=>{
    const head=['组合','扣费累计收益','对指数超额','年化跟踪误差','信息比率','最大回撤','双边换手','费用 / 本金','成交笔数']
    byId('pTable',`<p class="pHint">${desc(spec)}。起始组合、仅因子调权和本方案均独立模拟成交，费用包含滑点。</p>
     ${table(head,statsRow('起始组合',passive)+statsRow('仅因子调权',unshifted)+statsRow('本方案',run)+(previous?statsRow('固定对照',previous):''))}
-    ${previous?`<div class="pBetween pToolbar"><span>固定对照　${pinText()}　·　当前收益差 ${chunk(run.total-previous.total)}，跟踪误差变化 ${chunk(run.te-previous.te)}</span><button id="loadPlan">恢复对照参数</button></div>`:'<p class="pHint">点击“固定为对照”，再改动配置，可比较两个方案。每条母指数在当前浏览器保留一份对照。</p>'}`)
-   $('#pTable').insertAdjacentHTML('beforeend',`<div class="pFinder"><div class="pBetween"><h2>按历史风险筛选</h2><button id="pPoolCsv">导出筛选结果</button></div>
+    ${previous?`<div class="pBetween pToolbar"><span>相对固定方案的收益差 ${chunk(run.total-previous.total)}，跟踪误差变化 ${chunk(run.te-previous.te)}</span><button id="loadPlan">恢复对照参数</button></div>`:'<p class="pHint">点击“固定为对照”，再改动配置，可比较两个方案。每条母指数在当前浏览器保留一份对照。</p>'}`)
+   $('#pTable').insertAdjacentHTML('beforeend',`<div class="pFinder"><div class="pBetween"><h2>按历史风险筛选</h2>${downloadBtn('pPoolCsv','导出筛选')}</div>
     <div id="pCaps"><label>年化跟踪误差上限（%）<input type="number" min="0" step="any" placeholder="不限"></label><label>最大回撤绝对值上限（%）<input type="number" min="0" step="any" placeholder="不限"></label><label>双边换手上限（倍）<input type="number" min="0" step="any" placeholder="不限"></label>
     <label>排序<select id="pSort">${options([['te','跟踪误差从低到高'],['loss','回撤从小到大'],['turn','换手从低到高'],['excess','超额从高到低'],['overlay','调仓增量从高到低']],ranking)}</select></label><button id="clearLimits" class="flat">清空上限</button></div>
     <div id="pCandidates"></div></div>`)
@@ -423,16 +507,16 @@ const PlanDesk=(()=>{
   function monthly(){
    if(!run)return byId('pTable','<p class="pHint">手动配比仅计算当期目标。选择预设方案可查看分月收益。</p>')
    const wins=a=>run.monthly.slice(0,-1).filter((v,i)=>v>a.monthly[i]).length
-   byId('pTable',`<div class="pBetween pToolbar"><span>${run.monthly.length-1} 个完整月中，跑赢母指数 ${wins(ref)} 个月，跑赢起始组合 ${wins(passive)} 个月。末月截至 ${last}。</span><button id="monthCSV">导出分月 CSV</button></div>`+
+   byId('pTable',`<div class="pBetween pToolbar"><span>${run.monthly.length-1} 个完整月中，跑赢母指数 ${wins(ref)} 个月，跑赢起始组合 ${wins(passive)} 个月。末月截至 ${last}。</span>${downloadBtn('monthCSV')}</div>`+
      table(['月份','母指数','起始组合','仅因子调权','本方案','超额收益','关系调仓增量',...(previous?['固定对照']:[])],
-     run.monthly.map((v,i)=>`<tr><td>${d.dates[i+1].slice(0,7)}${i===run.monthly.length-1?' 至 11 日':''}</td><td>${pct(ref.monthly[i])}</td><td>${pct(passive.monthly[i])}</td><td>${pct(unshifted.monthly[i])}</td><td>${positive(v)}</td><td>${chunk(v-ref.monthly[i])}</td><td>${chunk(v-unshifted.monthly[i])}</td>${previous?'<td>'+pct(previous.monthly[i])+'</td>':''}</tr>`).reverse().join('')))
+     run.monthly.map((v,i)=>`<tr data-period="${i+1}" class="${selectedMonth===i+1?'selected':''}"><td><button data-month="${i+1}">${d.dates[i+1].slice(0,7)}${i===run.monthly.length-1?' 至 '+last.slice(-2)+' 日':''}</button></td><td>${pct(ref.monthly[i])}</td><td>${pct(passive.monthly[i])}</td><td>${pct(unshifted.monthly[i])}</td><td>${positive(v)}</td><td>${chunk(v-ref.monthly[i])}</td><td>${chunk(v-unshifted.monthly[i])}</td>${previous?'<td>'+pct(previous.monthly[i])+'</td>':''}</tr>`).reverse().join('')))
    $('#monthCSV').onclick=()=>download(item.name+'-分月复盘',[
      ['期末','母指数','参数','母指数收益%','起始组合收益%','仅因子调权收益%','本方案收益%','超额bp','关系调仓增量bp',...(previous?['固定对照收益%','固定对照参数']:[])],
      ...run.monthly.map((v,i)=>[d.dates[i+1],item.name,desc(spec),...[ref.monthly[i],passive.monthly[i],unshifted.monthly[i],v].map(x=>+(x*100).toFixed(6)),+((v-ref.monthly[i])*1e4).toFixed(5),+((v-unshifted.monthly[i])*1e4).toFixed(5),...(previous?[+(previous.monthly[i]*100).toFixed(6),pinText()]:[])])])
   }
   function rules(){
    byId('pTable',`<div class="pRules">
-   <h3>${item.name} · ${m.events} 次目标调整</h3>
+   <div class="pBetween"><h3>${esc(item.name)} · ${m.events} 次目标调整</h3>${archive?'<a class="inlineLink" id="archiveLink" href="#allocation?'+new URLSearchParams({...snapshot(),mode:'study'})+'">原四组检验 →</a>':''}</div>
    <p>${custom?'母指数是按自编规则计算的理论组合，起始组合以同样的目标权重实际模拟成交。':'母指数按公开全收益口径比较。没有逐期官方权重，起始组合用当期成分等权或流通市值近似。'}所有历史预设均已逐日独立模拟，页面按参数载入结果。末日按收盘估值，未强行卖出。样本已经反复使用，不代表未来收益。</p>
    <h3>怎样分配权重</h3><p>信号日 ${m.asof}，目标生效日 ${m.effective}。五项分位值加权，缺失按 0.5 处理。“近邻信号中性”将第五项固定为 0.5，其余四项各保留 20%。按行业加权均值确定多配或少配，限制相对偏离。例如起始权重 2%、上限 50%，目标在 1% 至 3% 之间。</p>
    <p>关系调仓使用信号日的学习距离，首期用当时有效的短期相关。相似股票同时偏重或同时偏轻时，尽量分散这种集中，保持行业权重和各方向主动预算。近邻是母指数内部的当期关系，与全市场最新图谱可能不同。</p>
@@ -442,7 +526,12 @@ const PlanDesk=(()=>{
   }
   function panel(){
    sync('planview',view)
+   $('#pExport').hidden=view!=='list'
+   document.querySelectorAll('.pActions button:not(#pExport)').forEach(b=>b.remove())
    ;({list,sector:industry,months:monthly,compare,rules})[view]()
+   const btn=$('#pTable #monthCSV,#pTable #pPoolCsv')
+   if(btn)$('.pActions').append(btn)
+   if(view==='months'&&run)renderPlot()
   }
   function refresh(){
    notice('');page=0;compute();url();weights();headline();panel()
@@ -477,8 +566,6 @@ const PlanDesk=(()=>{
     ...rows.map(r=>[r.symbol,r.label,r.group<0?'计划外持仓':sectorName(r.group),...[r.from,r.base,r.raw,r.weight].map(v=>+(v*100).toFixed(10)),+(r.shift*10000).toFixed(6),r.held,r.to,r.amount,m.asof,m.effective,item.name,basisNames[spec.basis],label,spec.tilt,spec.power,sourceName(),planAmount,'目标金额，未扣费用及整手取整'])])
    notice('已生成 '+rows.length+' 行完整调仓清单，含试算条件和目标日期。')
   }
-  $('#jumpPlan').onclick=()=>{view='list';url();panel();$('.pShelf').scrollIntoView({block:'start'})}
-  $('#jumpRisk').onclick=()=>{view='compare';url();panel();($('.pFinder')||$('.pShelf')).scrollIntoView({block:'start'})}
   $('#pickIndex').onchange=e=>{
    const next=idxLib.items.find(x=>x.id===e.target.value)
    const basis=next.nav?'index':next.id.startsWith('eq')||custom?'equal':spec.basis
@@ -489,7 +576,7 @@ const PlanDesk=(()=>{
    if(e.target.value==='edit'){e.target.value=spec.weights?'edit':String(spec.style);edit();return}
    spec.style=+e.target.value;spec.weights=null;refresh()
   }
-  for(const k of ['tilt','power','size'])switchView(k,n=>{spec[k]=+n;refresh()})
+  for(const k of ['tilt','power','size'])$('#'+k).onchange=e=>{spec[k]=+e.target.value;refresh()}
   switchView('planview',k=>{view=k;notice('');url();panel()})
   $('#resetPlan').onclick=()=>{manual=null;source='base';go('allocation',{key})}
   refresh()
