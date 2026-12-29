@@ -99,14 +99,14 @@ async function reviewAll(){
 async function universe(params,id,target='stocks'){
  const graph=target==='network',compare=target==='review',research=target==='recognition',to=target==='stocks'?'network':target
  const paired=target==='stocks'&&params.get('for')==='pair'
- const dest=s=>paired?'#history?q='+s:research?'#recognition?q='+s+(scope==='reports'?'&panel='+(report.index[idx(s)][3]&3?'weights':'operating'):''):stockUrl(to,s)
- const [report,evo]=research?await Promise.all([data('business-meta'),data('evo-meta')]):[]
+ const dest=s=>paired?'#history?q='+s:research?'#recognition?q='+s+(scope==='annual'?'&panel=business':scope==='reports'?'&panel='+(report.index[idx(s)][3]&3?'weights':'operating'):''):stockUrl(to,s)
+ const [report,evo,textbook]=research?await Promise.all([data('business-meta'),data('evo-meta'),data('text-meta')]):[]
  const rows=research?null:graph?(await Promise.all(Array.from({length:Math.ceil(u.stocks.length/u.step)},(_,i)=>data('network-'+String(i).padStart(2,'0'))))).flat():await reviewAll()
  if(id!==revision)return
  if(research&&params.has('reset'))bookStates.delete(target)
  const saved=bookStates.get(target)
  const size=18
- let scope=['all','watch','recent',...(research?['business','dual','reports']:[])].includes(params.get('scope'))?params.get('scope'):'all'
+ let scope=['all','watch','recent',...(research?['business','annual','dual','reports']:[])].includes(params.get('scope'))?params.get('scope'):'all'
  let page=0,key='code',down=false
  if(saved&&(!params.has('scope')||params.get('scope')===saved.scope))({page,key,down,scope}=saved)
  const cols=graph?['学习距离','反向名次','双向近邻数']:compare?['20 日涨跌幅','相对近邻','相对行业']:research?['前十平均相似度','较上日更换','有效月末','近 30 日有效']:['5 日','10 日','20 日']
@@ -123,7 +123,7 @@ async function universe(params,id,target='stocks'){
    return rows[i]?.[0].map(t=>t[0])
  }
  app.innerHTML=`<div class="line"><div class="tools">${lineTitle(pages[target][0],guidance[target])}</div><div class="filter"><input id="filter" aria-label="筛选股票" type="search" placeholder="输入代码、简称${research?'或业务':''}筛选"></div></div>
- <div class="book ${research?'bizBook':''}"><div class="row shelf">${tabs([['all','全部股票'],...(research?[['business','业务组联动'],['dual','双组对照'],['reports','研报对照']]:[]),['watch','我的自选'],['recent','最近浏览']],scope,'universe','股票范围')}<span id="range"></span></div>
+ <div class="book ${research?'bizBook':''}"><div class="row shelf">${tabs([['all','全部股票'],...(research?[['business','业务组联动'],['annual','年报补充'],['dual','双组对照'],['reports','研报对照']]:[]),['watch','我的自选'],['recent','最近浏览']],scope,'universe','股票范围')}<span id="range"></span></div>
  <div class="smallprint">${graph?'第一近邻按学习距离选取，双向近邻数统计前十中互相入榜的公司。':compare?'相对差值以百分点计。':research?'近邻与相似度截至 '+u.day+'。月度共 22 期，历史不足两期的股票默认展示近期日度变化。':'区间累计涨跌幅，截至 '+u.day+'。'}　${paired?'点击公司作为第一只股票':'点击公司查看'+pages[to][0]}</div>
  <div id="board"></div><div class="paging"><button id="backPage">上一页</button><label>第 <select id="pageNo" aria-label="页码"></select> 页</label><button id="nextPage">下一页</button></div></div>`
  if(saved)$('#filter').value=saved.needle
@@ -133,17 +133,18 @@ async function universe(params,id,target='stocks'){
  function refresh(){
    const needle=$('#filter').value.trim().normalize('NFKC').toUpperCase()
    if(research)document.querySelector('.bizBook .smallprint').textContent=({
-     business:'至少有一个可用业务参照组。分类栏为当前业务，股价联动按 3 月 19 日已知业务定组。',
+     business:'含收入分组、银行分组和年报同业组。业务列展示当前分类，联动按 3 月 19 日可见信息定组。',
+     annual:'原先只有行业组的公司。点业务名切换年报同业组与行业组。这里显示定组时的年报分类。',
      dual:'有两组独立参照的公司，含按批发和零售业务占比划分的银行。点业务名称查看两组联动。',
      reports:'有同机构分部估值或跨机构预测对照。点击估值或预测查看记录。',
-    })[scope]||'截至 '+u.day+'。括号标注的分类仅作行业参照。有效月末最多 22 期，记录不足两期时默认展示近期日度变化。'
+    })[scope]||'截至 '+u.day+'。“年报”来自业务描述，“分类”仅表示行业大类。月末记录最多 22 期。'
    const codes=!['watch','recent'].includes(scope)?u.stocks.map((_,i)=>i):getList(scope==='watch'?'favorites':'recent').map(idx).filter(i=>i>=0)
    const list=[]
    for(const i of codes){
-     const info=report?.index[i]
-     if(research&&(scope==='business'&&info[2]<2||scope==='dual'&&!info[6]||scope==='reports'&&!info[3]))continue
-     const label=info?(info[1].length?info[1].map(k=>report.labels[k]).join(' / '):report.labels[info[0]]+'（分类）'):''
-     const extra=info?(report.labels[info[0]]+' '+(info[3]&3?'估值权重':'')+(info[3]&4?'收入预测':'')):''
+     const info=report?.index[i],record=textbook?.index[i],now=record?.[3][0],prior=record?.[1][0]
+     if(research&&(scope==='business'&&info[2]<2&&!record[4]||scope==='annual'&&!record[4]||scope==='dual'&&!info[6]||scope==='reports'&&!info[3]))continue
+     const label=info?(scope==='annual'?textbook.labels[prior]+'（年报）':info[1].length?info[1].map(k=>report.labels[k]).join(' / '):now>=0?textbook.labels[now]+'（年报）':prior>=0?textbook.labels[prior]+'（定组时）':report.labels[info[0]]+'（分类）'):''
+     const extra=info?(report.labels[info[0]]+' '+(textbook.labels[now]||'')+' '+(textbook.labels[prior]||'')+' '+(info[3]&3?'估值权重':'')+(info[3]&4?'收入预测':'')):''
      if(needle&&!(stock(i).join(' ')+label+extra).normalize('NFKC').toUpperCase().includes(needle))continue
      list.push({i,label,values:stats(i)||[]})
    }

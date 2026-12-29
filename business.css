@@ -88,3 +88,21 @@
  #app .bizBook #board td:nth-child(4) a{white-space:normal;line-height:1.6}
  .bzCode{display:block;font-size:11px;color:#627893;line-height:1.4}
 }
+.bzIncome,.bzIncome .bzFacts{min-width:0}
+.bzHead strong small{font-size:12px;font-weight:450;color:var(--sub)}
+.bzProof{padding-top:12px;margin-top:12px;border-top:1px solid var(--line)}
+.bzIncome:has(.bzFacts>.bzTitle:only-child) .bzProof{padding-top:0;margin-top:0;border-top:none}
+.bzProof>div{display:flex;gap:12px;line-height:1.65;align-items:baseline;padding:4px 0}
+.bzProof>div span{color:var(--sub);font-size:13px;min-width:76px}
+.bzProof strong{font-size:16px}
+.bzProof b{font-weight:500;font-size:14px}
+.bzBasis{display:inline-flex;border:1px solid #cad6e4;border-radius:4px;margin:-2px 0 14px;overflow:hidden}
+#app .bzBasis button{margin:0;padding:5px 15px;box-shadow:none;font-size:13px;border-radius:0;line-height:1.6;background:white;color:var(--sub);font-weight:510;border:0;height:auto}
+#app .bzBasis button+button{border-left:1px solid #cad6e4}
+#app .bzBasis button:hover{color:var(--b);background:#f6f9fc}
+#app .bzBasis button[aria-pressed=true]{color:#174eaa;background:#e9f1fc;font-weight:620}
+#app .bzBasis button:focus-visible{outline:2px solid var(--b);outline-offset:-2px}
+@media(max-width:620px){
+ #app .bizBook .shelf .tabs{display:flex;flex-wrap:wrap;gap:0 8px;justify-content:flex-start}
+ #app .bizBook .shelf .tabs button{flex:0 0 calc(25% - 6px);font-size:12px}
+}
