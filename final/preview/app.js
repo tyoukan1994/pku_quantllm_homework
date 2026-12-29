@@ -57,7 +57,7 @@ async function network(params,id){
  <div class="row tune"><h3>距离拆解</h3><button class="flat" id="reset">恢复学习权重</button></div>
  <div class="weight whead"><span>信息类别</span><span>相对权重</span><span>占比</span><span>贡献</span></div>
  <div class="weights">${u.groups.map((g,j)=>`<label class="weight"><span>${g}</span><input aria-label="${g}权重" type="range" min="0" max="10000" value="${Math.round(w[j]*10000)}" data-w="${j}"><span id="w${j}"></span><span id="g${j}"></span></label>`).join('')}</div>
- <div id="detail"></div></section></div>`
+ <div id="detail"></div><div class="pvRail"><a href="${stockUrl('pricing',short(i))}">比较${name(i)}与近邻的定价 →</a></div></section></div>`
  bindSearch();bindStars()
  switchView('mode',key=>{
    trial.mode=key
@@ -329,13 +329,15 @@ function tour(){
  <p><a href="#recognition?q=000338&panel=weights">潍柴动力的电力设备估值权重</a>从 41.19% 增至 44.60%。其中 1.117 个百分点来自该业务自身，2.287 个百分点来自其余项目。短期股价联动增强，前十近邻数量差没有变化。仅凭这一家机构的调整，无法认定市场共识发生了变化。</p>
  <h2>找得准，能判断关系会变近吗？</h2>
  <p>2024 年末冻结权重，之后 22 个已兑现的信号月中，学习距离选出的近邻有 21 个月比原评分更同步。但距离变化预测单对股票后续相关变化的方向符合率仅 46.70%。<a href="#history">自选两只股票复盘</a>，区分长期相近和短期靠近。</p>
+ <h2>如何发现异常折价？</h2>
+ <p>打开<a href="#pricing">相对定价</a>，选择沪深全市场或三类指数。先固定期初近邻，再看本月落后多少、期初是否已有估值折价。点公司看价差如何形成、近邻是否同步、财报是否可比，或调整参照并查看过去一年常态。在条件检验里按当时的成员逐月重选。从指数范围进入组合试算，比较启用信号与保持中性的目标权重。近邻表格的手动选择仅适用于个股，无法用来证明过往可赚取收益。</p>
  <h2>加入关系调仓后，收益和风险如何变化？</h2>
  <p><a href="#indices">指数库</a>展示 7 条基准的区间统计和 13 条自编指数的理论走势。<a href="#allocation">指数增强</a>可以设置因子配比、调仓强度和本金，比较预设方案的扣费表现，导入持仓并导出目标清单。手动配比仅计算当期权重。相同选股信号下，沪深 300 成分等权方案启用调仓后跟踪误差略降，累计收益少了 34.43 个基点。</p>
  <h2>在线版的使用范围</h2>
  <p>本页面读取固定日期的计算结果，不接入实时行情。在线版可自选两只股票查看 22 个月的模型相似度、当月收益相关和随后 20 日去市场相关，也可比较近期 5、10、20 日表现。编制新指数、更新信号、重新训练和任意参数的历史交易仿真需要本地环境。部分补充试验使用过同一段历史，不能当作新样本验证。结果仅供课程研究。</p>
  <p><a href="https://github.com/tyoukan1994/pku_quantllm_homework/tree/main/final">查看计算方法和结果表</a></p></article></div>`
  const headings=[...app.querySelectorAll('.article h2')]
- const chapters=['近邻选择','权重与距离','市场认知','双股检验','指数增强','使用范围']
+ const chapters=['近邻选择','权重与距离','市场认知','双股检验','相对定价','指数增强','使用范围']
  const focusChapter=n=>{
    document.querySelectorAll('[data-chapter]').forEach((el,j)=>el.setAttribute('aria-current',String(n===j)))
  }
@@ -359,7 +361,7 @@ function home(params,id){
 }
 const stockUrl=(target,code)=>'#'+target+'?'+(views.get(target+code)||'q='+code)
 const studyPage=page=>params=>Studies.mount(app,page,params.toString(),u.stocks,stockUrl)
-const pages={home:['首页',home],stocks:['股票池',universe],recognition:['市场认知',studyPage('recognition')],review:['收盘复盘',studyPage('review')],network:['关系图谱',network],history:['双股复盘',historyPage],indices:['指数库',indices],allocation:['指数增强',allocation],tour:['研究说明',tour]}
+const pages={home:['首页',home],stocks:['股票池',universe],pricing:['相对定价',Pricing.page],recognition:['市场认知',studyPage('recognition')],review:['收盘复盘',studyPage('review')],network:['关系图谱',network],history:['双股复盘',historyPage],indices:['指数库',indices],allocation:['指数增强',allocation],tour:['研究说明',tour]}
 const refIndex=k=>({'300':'沪深300','500':'中证500','50':'上证50','800':'中证800'})[k]
 const views=new Map()
 let currentCompany='',currentAllocation={key:'300',basis:'equal'},currentIndex='',active='home'
@@ -367,7 +369,7 @@ function rememberStock(page,code,params){
  if(!/^\d{6}$/.test(code)||code==='688798'||u&&idx(code)<0)return
  if(page!=='history'){if(currentCompany!==code)trial=null;currentCompany=code;recordVisit(code)}
  const next=new URLSearchParams({q:code})
- const allowed={recognition:['stage','line','panel','part','year','tab','span','at','style'],review:['span','rank','detail'],network:['peer'],history:['peer']}
+ const allowed={pricing:['pool','g','n','date','w','portion','tilt','sec','min','state','lag','cheap','gap','reason'],recognition:['stage','line','panel','part','year','tab','span','at','style'],review:['span','rank','detail'],network:['peer'],history:['peer']}
  for(const key of allowed[page])if(params.has(key))next.set(key,params.get(key))
  views.set(page+code,next.toString())
  updateNav()
@@ -382,11 +384,12 @@ function updateNav(page=active){
  document.querySelectorAll('#mainNav a').forEach(a=>{
    const target=a.hash.slice(1).split('?')[0]
    let link='#'+target
-   if(currentCompany&&['network','recognition','review','history'].includes(target)){
+   if(currentCompany&&['network','recognition','review','history','pricing'].includes(target)){
      const saved=views.get(target+currentCompany)
      const usePeer=target==='history'&&page==='network'&&views.get('network'+currentCompany)
      link+='?'+(usePeer||saved||'q='+currentCompany)
    }else if(target==='history'&&lastPair)link+='?'+lastPair
+   if(target==='pricing'&&page==='pricing'&&location.hash)link=location.hash
    if(target==='history'&&page==='history'&&location.hash)link=location.hash
    if(target==='indices'&&currentIndex) link+='?'+(indexViews.get(currentIndex)||'key='+currentIndex)
    if(target==='allocation'&&currentIndex)link+='?'+new URLSearchParams(currentAllocation)

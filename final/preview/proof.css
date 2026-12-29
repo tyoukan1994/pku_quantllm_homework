@@ -1,0 +1,42 @@
+.pv #pvWhy{font-size:13px;line-height:1.8;color:#4d647d;font-variant-numeric:tabular-nums}
+.pv .ppHead,.pv .ppLine,.pv .ppBar,.pv .ppMetrics{display:grid;align-items:center;gap:10px}
+.pv .ppHead{grid-template-columns:1fr auto;padding:12px 0 7px;border-top:1px solid var(--hair)}
+.pv .ppHead:first-child{padding-top:0;border:0}
+.pv .ppHead h3{font-size:15px;font-weight:600}
+.pv .ppHead>span{color:#285886}
+.ppBar{grid-template-columns:7em 1fr 7em;padding:2px 0}
+.ppBar>div{position:relative;height:21px;background:linear-gradient(to right,#f5f8fb calc(50% - .5px),#9dafc1 calc(50% - .5px),#9dafc1 calc(50% + .5px),#f5f8fb calc(50% + .5px))}
+.ppBar b{position:absolute;height:9px;top:6px;background:#436e9f}
+.ppBar strong,.ppLine b,#pvWhy .ppMetrics b{font-size:14px;font-weight:550;color:#162f48;text-align:right}
+.pv .ppLine{grid-template-columns:1fr auto 1fr auto;padding:1px 0}
+.pv .ppLine span:nth-child(3){text-align:right;padding-right:6px}
+#pvWhy details,.ppArchive details{margin:6px 0 11px}
+#pvWhy summary{font-size:12px}
+#pvWhy details div{padding:4px 0}
+.ppDate{margin:8px 0 3px}
+.pv .ppMetrics{display:flex;justify-content:space-between;padding:4px 0}
+.pv .ppMetrics b{display:block;text-align:left!important}
+#pvWhy .ppHist{border-top:1px solid var(--hair);padding-bottom:3px}
+.pv .pvActions{gap:14px}
+#pvReason{max-width:172px}
+.pv .pvFilters{gap:12px}
+#pvTrace{max-width:100%}
+.ppArchive{border-bottom:1px solid var(--hair);padding:12px 0;font-size:13px}
+.ppArchive .pvEnd{justify-content:flex-start}
+.ppArchive p{margin:6px 0}
+#pvTrace .ppArchive details>div{max-height:165px;overflow:auto}
+.pv #pvRun{margin-bottom:8px}
+.pv #pvNet dl{font-variant-numeric:tabular-nums}
+.pvDialog #pvLedger{overflow:auto;max-height:44vh}
+@media(max-width:700px){
+ .pv .ppBar{grid-template-columns:6em 1fr 6em;gap:5px}
+ .pv .ppLine{grid-template-columns:1fr auto;row-gap:2px}
+ .pv .ppLine span:nth-child(3){text-align:left}
+ .pv .ppHead{display:flex;justify-content:space-between;flex-wrap:wrap;gap:3px}
+ .pv .ppMetrics{display:block}
+ .pv .ppMetrics span{display:flex;justify-content:space-between;gap:6px}
+ .pv .pvActions{gap:12px}
+ .pv #pvReason,.pv #pvSec{max-width:min(71vw,210px)}
+ .pv #pvTrace{word-break:break-word}
+ .pv .pvFacts>div{min-width:0}
+}

@@ -56,6 +56,7 @@ function Page({page,query,stocks,stockUrl}:Props){
       <div className="tools">
         {watch.length>0&&<select aria-label="我的自选" value="" onChange={e=>setA(e.target.value)}><option value="" disabled>我的自选 · {watch.length}</option>{watch.filter(s=>names[s]).map(s=><option key={s} value={s}>{names[s]}</option>)}</select>}
         {page==='recognition'&&<a className="evoMobileBack" href="#recognition?scope=all&reset=1">全部公司</a>}
+        {hasGraph&&<a className="pvRail" href={url('pricing',a)}>相对定价 ↗</a>}
         <Lookup key={a} stocks={stocks} onPick={setA}/>
       </div>
     </div>

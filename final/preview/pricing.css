@@ -1,0 +1,133 @@
+/* The pricing desk shares the platform page width, controls and table typography. */
+.pv{--dim:#5c7189;--hair:#dce5ee;--rail:clamp(15px,2vw,30px);padding-bottom:28px}
+.pvBar,.pvStatus,.pvLinks,.pvFilters,.pvActions,.pv label,#pvExtra,#pvPages,.pvLegend,.pvEnd,.pvFacts{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+.pvBar,.pvFilters{font-size:13px;color:var(--dim);padding:14px 0;gap:clamp(10px,1.6vw,26px);border-bottom:1px solid var(--hair)}
+.pv label{gap:7px;white-space:nowrap}
+.pv input,.pv button,.pv select{font:inherit;font-size:13px}
+.pv input:is([type=search],[type=text]),.pv button:not(.flat):not([data-pricingtab]):not([data-pvsort]),.pv select{border-radius:4px;padding:5px 10px;min-height:34px;background:white;border:1px solid #c8d5e1;color:var(--ink)}
+.pv input:is([type=search],[type=text]){width:185px;min-width:0}
+.pv input[type=checkbox]{margin:0;accent-color:var(--b)}
+.pv button:not(:disabled):hover{color:var(--b)!important;border-color:#8fb4de!important}
+.pv button.flat,.pv button[data-pvsort]{background:none;border:none;padding:0}
+.pv button.flat{color:#1c5da4}
+.pv button[data-pvsort]{color:inherit}
+.pv select:hover,.pv input[type=search]:focus{border-color:#4282be}
+.pv .pvSlide{display:grid;gap:1px;min-width:150px;color:#234968}
+.pvSlide input{width:100%;height:15px;margin:0;accent-color:#1b62ac;cursor:pointer}
+#pvSec{max-width:225px}
+#pvExtra,#pvReset,.pvLegend small{margin-left:auto}
+.pvStatus{justify-content:space-between;color:#46617b;font-size:13px;min-height:56px;padding:10px 0;gap:8px}
+.pvStatus b{font-weight:540;color:#213e5c;font-size:14px}
+.pvStatus h2,.pv h2,.pv h3{margin:0;color:var(--ink)}
+.pvStatus small,.pv small{color:var(--dim);font-size:12px;font-weight:400}
+.pvRail{font-size:13px;white-space:nowrap}
+div.pvRail{margin-top:14px;padding-top:10px;border-top:1px solid #dae4ee}
+.pv .row.shelf,.pvEnd{justify-content:space-between;gap:9px}
+#app .pv .shelf .tabs button:before{display:none}
+#app .pv .tablewrap{max-height:none;overflow:auto}
+#app .pv table{width:100%;text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
+#app .pv table td,#app .pv table th{padding:9px 13px;text-align:right;line-height:1.7}
+#app .pv table :is(td,th):first-child{text-align:left}
+#app .pv table .pvName{display:inline-flex;align-items:baseline;gap:7px;white-space:nowrap;font-size:14px;text-align:left;color:#144d87;min-width:0}
+.pvName small{color:#7289a1;font:12px Arial,sans-serif}
+.pv tr[data-jumpcode]{cursor:pointer}
+#app .pv table tbody tr:hover td{background-color:#f0f6fb}
+.pv td b{color:#173f65;font-weight:620}
+#pvRows table :is(th,td):last-child{width:140px}
+.pvSplit{display:grid;grid-template-columns:minmax(0,1.75fr) minmax(380px,1fr);border-top:1px solid var(--hair)}
+.pvSplit>*{min-width:0}
+.pvLeft{padding:0 var(--rail) 0 0}
+.pvSplit aside{padding-left:var(--rail);border-left:1px solid var(--hair)}
+.pvSplit aside>h2,.pvSplit aside>.tablewrap:first-child{margin-top:17px}
+#app .pvSplit aside .tablewrap{max-height:555px}
+#app .pvSplit aside table :is(th,td){padding:9px 7px;font-size:13px}
+.pvSplit aside .pvName{flex-wrap:wrap;row-gap:2px!important}
+.pvSplit aside .pvName small{display:none}
+.pvFacts{justify-content:space-between;gap:0;align-items:start;border-bottom:1px solid var(--hair);padding:20px 0}
+.pvFacts>div{display:grid;gap:3px;font-size:13px;color:var(--dim);flex:1;min-width:0}
+.pvFacts strong{font-size:clamp(18px,1.7vw,24px);font-weight:580;line-height:1.45;color:var(--ink)}
+.pvFacts small{color:#5d758e}
+.pvFoot,.pvHover,.pvLegend{color:var(--dim);font-size:13px;line-height:1.74;margin:0;padding:8px 0 13px}
+.pvLegend span:before{content:"";display:inline-block;width:18px;height:3px;margin-right:6px;margin-bottom:4px;background:var(--c)}
+.pvLegend{padding-top:3px;gap:15px}
+.pvPlot{overflow-x:auto}
+.pvPlot svg{width:100%;display:block;overflow:visible;min-width:510px;font:12px Arial,sans-serif;fill:#62778b}
+.pvPlot rect[data-monthidx]{cursor:pointer}
+.pvPlot rect[data-monthidx]:hover{fill:#5588bb12}
+.pvHover,#pvReveal{padding:9px 12px;background:#f3f7fa;color:#264565}
+#pvReveal{margin-top:8px;font-size:13px}
+.pvSplit dl{display:grid;grid-template-columns:1fr auto;gap:12px;margin:8px auto 18px;padding:15px 0;border-block:1px solid var(--hair)}
+.pvSplit dd{text-align:right;margin:0;font-weight:620}
+.pv summary{cursor:pointer;color:var(--b)}
+.pvEmpty,.pvMissing{text-align:center;padding:65px 12px;color:var(--sub)}
+.pvDialog{padding:22px 24px;max-width:min(620px,94vw);max-height:83vh;border:1px solid #cddbe7;border-radius:7px;color:var(--ink);line-height:1.7}
+.pvDialog::backdrop{background:#10283e55}
+.pvDialog .row{justify-content:space-between;padding:0 0 10px;border-bottom:1px solid var(--hair);margin:0}
+.pvDialog p{margin:9px 0 19px;color:#4c647d}
+#pvBag,#pvMatches{display:flex;flex-wrap:wrap;gap:7px;padding:10px 0 18px}
+.pvDialog input#pvAdd{width:100%}
+#pvApply:not(:disabled){background:#1b5fa4;color:#fff!important}
+.pvLinks{font-size:13px}
+#pvPages{gap:6px}
+#pvPages select{min-width:76px}
+@media(max-width:1050px){
+ .pvSplit{grid-template-columns:1fr}
+ .pvSplit aside{border:0;border-top:1px solid var(--hair);padding:10px 0 0;margin-top:20px}
+ .pvLeft{padding:0}
+ .pvSplit aside .pvName small{display:inline}
+}
+@media(max-width:800px){
+ .pvBar,.pvFilters{gap:10px 14px}
+ #pvExtra{margin-left:0}
+ .pv .row.shelf{flex-wrap:wrap}
+ .pv .pvActions{margin-left:auto}
+ .pvFacts strong{font-size:18px}
+ #app .pv .shelf .tabs{gap:15px}
+ #app .pv .shelf .tabs button{font-size:14px}
+}
+@media(max-width:620px){
+ .pvBar,.pvFilters{display:grid;grid-template-columns:1fr 1fr;align-items:end;gap:9px 14px}
+ .pvBar>label,.pvFilters>label{display:grid;gap:4px;min-width:0}
+ .pvBar select,.pvFilters select{width:100%;min-width:0;max-width:100%!important}
+ .pvBar .pvSlide{min-width:0;font-size:12px}
+ #pvReset{margin-left:0;text-align:right;margin-right:4px;min-height:30px}
+ #pvExtra{grid-column:1/-1;justify-content:space-between}
+ .pv .row.shelf{gap:0;padding-bottom:5px!important}
+ .pv .pvActions{padding:6px 0 0}
+ .pv .pvActions #pvSave{min-height:26px;padding:3px 9px}
+ .pvStatus{flex-wrap:wrap}
+ .pv .pvFacts{display:grid;grid-template-columns:1fr 1fr;gap:15px;padding:14px 0}
+ .pvPlot svg{min-width:0}
+ .pvPlot svg text{font-size:16px}
+ .pvLegend{font-size:12px;gap:9px}
+ #app .pv .tablewrap :is(th,td){font-size:12px;padding:8px}
+ #app .pv table .pvName{display:grid;font-size:13px;gap:0}
+ #app .pv .tablewrap td:first-child{background:white}
+ #app .pv .tablewrap th:first-child{background:#f4f7fa}
+ .pvHover,.pvFoot{font-size:12px}
+ .pvLinks{gap:9px}
+ .pvDialog{padding:15px}
+}
+
+.pv select{appearance:none;background:white url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12'%3E%3Cpath fill='none' stroke='%23415876' stroke-width='1.6' d='M1 4l5 5 5-5'/%3E%3C/svg%3E") no-repeat right 10px center;padding-right:28px}
+#app .pv .pvStatus h2 small{display:inline;font-weight:400;margin-left:5px}
+#app .pv .pvStatus .tabs button{border-radius:0}
+#app .pv .pvStatus .tabs button.on{background:#e6f0fd!important;color:#1656a6;border-color:#b2c9e7}
+.pvLimit label{display:grid;grid-template-columns:minmax(114px,1fr) 90px 74px;gap:9px;margin-bottom:11px}
+.pvLimit input{border:1px solid #c8d5e1;min-width:0;line-height:30px;padding:0 6px;border-radius:4px}
+.pv button.pvPrimary:not(.flat){background:#175aaa!important;color:white!important;border-color:#175aaa!important}
+.pv .pvPrimary:hover{background:#124f95!important;color:white!important}
+.pvSaveRule{display:flex;gap:8px}.pvSaveRule input{flex:auto}
+#pvSavedList .pvEnd{padding:10px 0;border-bottom:1px solid #dae2eb}
+#pvMessage,.pvTags,#pvConfidence{color:#395777;font-size:13px;margin:8px 0;line-height:1.8}
+#pvConfidence{padding:6px 0 8px;border-bottom:1px solid var(--hair)}
+.pvTags{background:#f1f6fb;margin:0;padding:8px 10px}
+@media(max-width:620px){
+ #app .pv #pvRows :is(td,th):is(:nth-child(2),:nth-child(3),:nth-child(6),:nth-child(7),:nth-child(9)){display:none}
+ #app .pv #pvRows :is(td,th){padding-inline:4px}
+ #app .pv #pvRows :is(th,td) button{font-size:12px}
+ .pvLimit label{grid-template-columns:1fr 72px 60px}
+ .pvStatus h2 small{font-size:11px}
+ .pvSlide{height:52px}
+ .pv .pvActions{gap:18px}
+}
