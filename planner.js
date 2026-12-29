@@ -182,7 +182,7 @@ const PlanDesk=(()=>{
   app.innerHTML=`<div class="line pHeading"><div class="caption"><h1>指数增强</h1>
     <p>对比组合与母指数的收益，查看每只股票的调仓金额。</p></div>
     <div class="inlineLabel"><label for="pickIndex">母指数</label><select id="pickIndex">${options(nameOptions,key)}</select>
-    <a class="indexInfo" href="#indices?key=${key}" title="在指数库查看${esc(item.name)}">指数资料 ${glyph('M4 12l8-8M5 4h7v7',13)}</a></div></div>
+    <a class="indexInfo" href="#indices?key=${key}" title="在指数库查看${esc(item.name)}">指数资料 ${glyph('M4 12l8-8M5 4h7v7',13)}</a>${['300','500','800'].includes(key)?'<a class="indexInfo" href="#pricing?view=weights&pool='+key+'">相对定价试算 ↗</a>':''}</div></div>
    <div class="pd">
     <div class="pSwitchLine"><span id="compactSpec"></span><button id="pSettings" type="button" class="flat" aria-controls="pChoices" aria-expanded="false">${adjust} 组合设置</button></div>
     <section id="pChoices" aria-label="配置参数">
@@ -374,7 +374,7 @@ const PlanDesk=(()=>{
     return `<span>${title} <b>${neutral?'中性':raw<0?'缺失取中性':pct(raw/1e13,1)}</b> × ${pct(mix.w[j],1)}</span>`
    }).join('')
    const links=m.edges[i].map(([j,a])=>[tickers[m.members[j]][1],a/1e13,mix.raw[j]/mix.base[j]-1]).sort((a,b)=>b[1]-a[1])
-   return `<div class="pExplain"><div class="pBetween"><h3>${esc(r.label)} · ${sectorName(r.group)}</h3>${r.ix<u.stocks.length?'<a href="#recognition?q='+r.code+'&panel=business">业务对照 ↗</a>':''}</div>
+   return `<div class="pExplain"><div class="pBetween"><h3>${esc(r.label)} · ${sectorName(r.group)}</h3>${r.ix<u.stocks.length?'<a href="#recognition?q='+r.code+'&panel=business">业务对照 ↗</a>':''}<a href="#pricing?q=${r.code}&pool=${['300','500','800'].includes(key)?key:'all'}">相对定价 ↗</a></div>
    <p>因子得分 ${fmt(r.score,4)}，组内加权均值 ${fmt(mix.centers[i],4)}。得分相对均值决定超配或低配方向。</p><div class="pContrib">${contributions}</div>
    <p>起始 ${pct(r.base,4)} → 因子调权 ${pct(r.raw,4)} → 关系调仓后 ${pct(r.weight,4)}（${bp(r.shift)}）。${!spec.power?'关系调仓已关闭。':!links.length?'本期没有合格的正向近邻。':'相似股的加权相对偏离为 '+signed(mix.pressure[i]*100,2)+'%。在同一行业、相同偏离方向内重新分配，保留各组主动预算。'}</p>
    ${links.length?'<p>本次影响权重最高的近邻（权重 / 调仓前相对偏离）　'+links.slice(0,3).map(([s,w,a])=>esc(s)+' '+pct(w,1)+' / '+signed(a*100,1)+'%').join('　')+'</p>':''}</div>`
