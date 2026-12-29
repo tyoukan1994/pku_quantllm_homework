@@ -36,13 +36,16 @@ export function read(key:string){
   return files.get(key)!
 }
 async function report(key:string){
-  if(key==='business-meta')return read(key)
+  if(key==='business-meta'){
+    const [meta,narrative]=await Promise.all([read(key),read('text-meta')])
+    return {...meta,narrative}
+  }
   if(key.startsWith('business/')){
     const i=Number(key.split('/')[1]),early=key.endsWith('/early')
     const [meta,u]=await Promise.all([read('business-meta'),read('universe')])
-    const [batch,groups,links]=await Promise.all([read('business-'+Math.floor(i/meta.step)),read('business-groups'),
+    const [batch,groups,sets,results,links]=await Promise.all([read('business-'+Math.floor(i/meta.step)),read('business-groups'),read('text-groups'),read('text-link'),
       early?null:read('network-'+String(Math.floor(i/u.step)).padStart(2,'0'))])
-    return {pair:batch[i%meta.step],groups,neighbors:links?links[i%u.step].map((x:number[])=>x[0]):[]}
+    return {pair:batch[i%meta.step],groups,sets,scores:results[i],neighbors:links?links[i%u.step].map((x:number[])=>x[0]):[]}
   }
   if(key==='valuation-early'||key==='valuation-final')return read(key)
   if(key.startsWith('review/')){

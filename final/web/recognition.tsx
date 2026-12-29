@@ -193,6 +193,7 @@ export function Recognition({index,stocks}:{index:number;stocks:string[][]}){
   if(index<0)return <><div className="researchNav"><a href="#recognition">全部公司</a></div><BusinessEvidence archiveOnly/></>
   if(!meta)return <Status text="正在读取公司分类…" error={error} retry={retry}/>
   const [sector,keys,,recent,past]=meta.index[index]
+  const record=meta.narrative.index[index],text=record[3][0],original=record[1][0]
   const flags=early?past:recent
   const options=[['relations','关系变化'],['business','业务对照']]
   if(flags&3)options.push(['weights','估值权重变化'])
@@ -203,7 +204,7 @@ export function Recognition({index,stocks}:{index:number;stocks:string[][]}){
     <div className="researchNav">
       <Tabs label="认知研究视图" value={panel} options={options.map(([k,t])=>[k,t] as const)}
         onChange={v=>update({panel:v,part:'',tab:'',line:'',year:'',...(v==='relations'?{stage:''}:{})})}/>
-      {panel==='relations'&&!early&&<button className="bzJump" onClick={()=>update({panel:'business'})}><span>当前分类</span> {meta.labels[sector]}{keys.length>0?' · '+keys.map(k=>meta.labels[k]).join(' / '):''}　›</button>}
+      {panel==='relations'&&!early&&<button className="bzJump" onClick={()=>update({panel:'business'})}><span>当前分类</span> {meta.labels[sector]}{keys.length>0?' · '+keys.map(k=>meta.labels[k]).join(' / '):text>=0?' · '+meta.narrative.labels[text]+'（年报）':original>=0?' · '+meta.narrative.labels[original]+'（定组时）':''}　›</button>}
       <a href="#recognition" className="allCompanies">全部公司</a>
     </div>
     {panel==='relations'?<Evolution key={index} index={index} stocks={stocks}/>:panel==='business'?<>
